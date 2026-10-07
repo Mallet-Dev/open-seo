@@ -80,6 +80,7 @@ export const {
   organizationActivationState,
   projectActivationState,
   backlinkSnapshots,
+  projectSearchHistory,
   projectContextSections,
   projectCompetitors,
   projectKeyPages,

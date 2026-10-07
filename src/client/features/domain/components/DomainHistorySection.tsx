@@ -37,7 +37,7 @@ export function DomainHistorySection({
         <div className="flex items-center gap-2">
           <History className="size-4 text-base-content/45" />
           <span className="text-sm text-base-content/60">
-            {history.length} recent search{history.length !== 1 ? "es" : ""}
+            {history.length} shared search{history.length !== 1 ? "es" : ""}
           </span>
         </div>
       </div>

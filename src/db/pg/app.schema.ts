@@ -409,3 +409,30 @@ export const backlinkSnapshots = pgTable(
     ),
   ],
 );
+
+// Recent searches are shared by everyone with access to the project.
+export const projectSearchHistory = pgTable(
+  "project_search_history",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    feature: text("feature").notNull(),
+    searchKey: text("search_key").notNull(),
+    itemJson: text("item_json").notNull(),
+    searchedAt: bigint("searched_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("project_search_history_unique").on(
+      table.projectId,
+      table.feature,
+      table.searchKey,
+    ),
+    index("project_search_history_recent_idx").on(
+      table.projectId,
+      table.feature,
+      table.searchedAt,
+    ),
+  ],
+);
