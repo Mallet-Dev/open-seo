@@ -169,6 +169,13 @@
       "when": 1794736736800,
       "tag": "0023_maps_history",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794750526563,
+      "tag": "0024_business_review_tasks",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,5 @@
+import * as sqliteReviews from "./local-reviews.schema";
+import * as pgReviews from "./pg/local-reviews.schema";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getTableColumns, getTableName, is, Table } from "drizzle-orm";
@@ -155,6 +157,7 @@ const sqliteAppTables = tablesFrom(
   sqliteGsc,
   sqliteTelemetry,
   sqliteMaps,
+  sqliteReviews,
 );
 const pgAppTables = tablesFrom(
   pgApp,
@@ -166,6 +169,7 @@ const pgAppTables = tablesFrom(
   pgGsc,
   pgTelemetry,
   pgMaps,
+  pgReviews,
 );
 const sqliteAuthTables = tablesFrom(sqliteAuth);
 const pgAuthTables = tablesFrom(pgAuth);

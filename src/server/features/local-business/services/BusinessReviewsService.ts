@@ -45,22 +45,19 @@ async function collect(
     task = parseReviewsTaskId(input.taskId);
     publicTaskId = input.taskId;
   } else {
-    const client = createDataforseoClient(billing);
-    // Only the post is metered; collection must never submit another task.
-    const postedId = await client.business.reviewsTaskPost(input.request);
-    task = {
-      endpoint: input.request.includeOtherSources
-        ? "extended_reviews"
-        : "reviews",
-      taskId: postedId,
-    };
-    publicTaskId = encodeReviewsTaskId(
-      input.request.includeOtherSources,
-      postedId,
-    );
+    publicTaskId = await submit(input.request, billing);
+    task = parseReviewsTaskId(publicTaskId);
   }
   const outcome = await pollBusinessTask(task, publicTaskId);
   return { taskId: publicTaskId, outcome };
 }
 
-export const BusinessReviewsService = { collect };
+async function submit(
+  request: Parameters<typeof postGoogleReviewsTask>[0],
+  billing: BillingCustomerContext,
+) {
+  const client = createDataforseoClient(billing);
+  const id = await client.business.reviewsTaskPost(request);
+  return encodeReviewsTaskId(request.includeOtherSources, id);
+}
+export const BusinessReviewsService = { collect, submit };

@@ -1,0 +1,111 @@
+import { z } from "zod";
+import {
+  reviewTaskRequestSchema,
+  type ReviewTaskRequest,
+} from "@/shared/local-reviews";
+import {
+  ReviewTaskRepository as repository,
+  type ReviewTaskScope,
+} from "../repositories/ReviewTaskRepository";
+import { BusinessReviewsService } from "./BusinessReviewsService";
+import { AppError } from "@/server/lib/errors";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
+
+type Task = NonNullable<Awaited<ReturnType<typeof repository.read>>>;
+function requestFrom(task: Task): ReviewTaskRequest {
+  return reviewTaskRequestSchema.parse({
+    business: { kind: task.identityKind, value: task.identityValue },
+    locationCode: task.locationCode,
+    languageCode: task.languageCode,
+    depth: task.depth,
+    sortBy: task.sortBy,
+    includeOtherSources: task.includeOtherSources === 1,
+  });
+}
+async function read(scope: ReviewTaskScope, id: string) {
+  const task = await repository.read(scope, z.uuid().parse(id));
+  if (!task)
+    throw new AppError("NOT_FOUND", "Review task not found in this project");
+  return task;
+}
+async function prepare(scope: ReviewTaskScope, id: string, raw: unknown) {
+  const request = reviewTaskRequestSchema.parse(raw);
+  await repository.prepare(scope, z.uuid().parse(id), request);
+  const task = await repository.read(scope, id);
+  if (!task || JSON.stringify(requestFrom(task)) !== JSON.stringify(request))
+    throw new AppError(
+      "CONFLICT",
+      "Review request ID already has different settings",
+    );
+  return task;
+}
+async function start(
+  scope: ReviewTaskScope,
+  id: string,
+  billing: BillingCustomerContext,
+) {
+  const task = await read(scope, id);
+  if (
+    billing.projectId !== scope.projectId ||
+    billing.organizationId !== scope.organizationId
+  )
+    throw new AppError("FORBIDDEN");
+  const request = requestFrom(task);
+  if (!(await repository.claim(scope, id)))
+    return { task: await read(scope, id), recovery: null };
+  let providerTaskId: string | null = null;
+  try {
+    providerTaskId = await BusinessReviewsService.submit(
+      {
+        [request.business.kind]: request.business.value,
+        locationCode: request.locationCode,
+        languageCode: request.languageCode,
+        depth: request.depth,
+        sortBy: request.sortBy,
+        includeOtherSources: request.includeOtherSources,
+      },
+      billing,
+    );
+    await repository.attach(scope, id, providerTaskId);
+    return { task: await read(scope, id), recovery: null };
+  } catch {
+    // Neither a thrown post nor an interrupted attachment proves no charge occurred.
+    try {
+      await repository.unknown(scope, id);
+    } catch {
+      /* The recovery receipt must survive unavailable storage. */
+    }
+    return {
+      task: null,
+      recovery: {
+        id,
+        projectId: scope.projectId,
+        organizationId: scope.organizationId,
+        providerTaskId,
+        state: "unknown" as const,
+      },
+    };
+  }
+}
+async function collect(
+  scope: ReviewTaskScope,
+  id: string,
+  billing: BillingCustomerContext,
+) {
+  const task = await read(scope, id);
+  if (
+    billing.projectId !== scope.projectId ||
+    billing.organizationId !== scope.organizationId
+  )
+    throw new AppError("FORBIDDEN");
+  if (!task.providerTaskId)
+    throw new AppError(
+      "CONFLICT",
+      "Submission needs reconciliation; do not submit it again",
+    );
+  return BusinessReviewsService.collect(
+    { mode: "resume", taskId: task.providerTaskId },
+    billing,
+  );
+}
+export const ReviewTaskService = { prepare, read, start, collect };

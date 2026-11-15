@@ -1,3 +1,5 @@
+import * as sqliteReviews from "./local-reviews.schema";
+import * as pgReviews from "./pg/local-reviews.schema";
 import { getDatabaseProvider } from "./provider";
 import * as sqliteApp from "./app.schema";
 import * as sqliteProjectContext from "./project-context.schema";
@@ -39,7 +41,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteGa4 &
   typeof sqliteGsc &
   typeof sqliteTelemetry &
-  typeof sqliteMaps;
+  typeof sqliteMaps &
+  typeof sqliteReviews;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -54,6 +57,7 @@ const runtimeSchema =
         ...pgGsc,
         ...pgTelemetry,
         ...pgMaps,
+        ...pgReviews,
       }
     : {
         ...sqliteApp,
@@ -66,6 +70,7 @@ const runtimeSchema =
         ...sqliteGsc,
         ...sqliteTelemetry,
         ...sqliteMaps,
+        ...sqliteReviews,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -112,6 +117,7 @@ export const {
   gscRetainedNotes,
   gscRetainedTargets,
   telemetryState,
+  businessReviewTasks,
   mapsCampaigns,
   mapsRuns,
   mapsPoints,
