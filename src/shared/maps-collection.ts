@@ -161,3 +161,19 @@ export function estimateMapsScan(rawSpec: unknown, hosted: boolean) {
       creditsPerPoint === null ? null : creditsPerPoint * spec.points.length,
   };
 }
+
+export const mapsCostQuoteSchema = z
+  .object({
+    requestId: z.uuid(),
+    requestHash: z.string().regex(/^[a-f0-9]{64}$/),
+    pricingVersion: z.string().min(1),
+    mode: z.enum(["hosted", "self_hosted"]),
+    currency: z.literal("USD"),
+    points: z.number().int().positive(),
+    providerPerPointUsd: z.number().finite().nonnegative(),
+    providerEstimateUsd: z.number().finite().nonnegative(),
+    estimatedChargeUsd: z.number().finite().nonnegative(),
+    estimatedCredits: z.number().int().nonnegative().nullable(),
+  })
+  .strict();
+export type MapsCostQuote = z.infer<typeof mapsCostQuoteSchema>;

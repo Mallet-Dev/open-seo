@@ -95,3 +95,72 @@ export const mapsResults = sqliteTable(
     uniqueIndex("maps_results_rank_idx").on(table.pointId, table.rank),
   ],
 );
+
+export const mapsScanRequests = sqliteTable(
+  "maps_scan_requests",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => mapsCampaigns.id, { onDelete: "cascade" }),
+    requestHash: text("request_hash").notNull(),
+    identityKind: text("identity_kind", { enum: ["cid", "placeId"] }).notNull(),
+    identityValue: text("identity_value").notNull(),
+    query: text("query").notNull(),
+    wireKeyword: text("wire_keyword").notNull(),
+    languageCode: text("language_code").notNull(),
+    source: text("source").notNull(),
+    device: text("device", { enum: ["desktop", "mobile"] }).notNull(),
+    os: text("os", { enum: ["windows", "android"] }).notNull(),
+    depth: integer("depth").notNull(),
+    zoom: integer("zoom").notNull(),
+    rankBasis: text("rank_basis", { enum: ["absolute", "group"] }).notNull(),
+    priority: integer("priority").notNull(),
+    searchPlaces: integer("search_places").notNull(),
+    searchThisArea: integer("search_this_area").notNull(),
+    pointCount: integer("point_count").notNull(),
+    state: text("state", { enum: ["prepared", "approved"] }).notNull(),
+    approvedByUserId: text("approved_by_user_id"),
+    approvedAt: text("approved_at"),
+    pricingVersion: text("pricing_version"),
+    approvalMode: text("approval_mode", { enum: ["hosted", "self_hosted"] }),
+    approvedEstimateUsd: real("approved_estimate_usd"),
+    approvedEstimateCredits: integer("approved_estimate_credits"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("maps_scan_requests_campaign_idx").on(
+      table.campaignId,
+      table.createdAt,
+    ),
+  ],
+);
+export const mapsScanPoints = sqliteTable(
+  "maps_scan_points",
+  {
+    id: text("id").primaryKey(),
+    scanId: text("scan_id")
+      .notNull()
+      .references(() => mapsScanRequests.id, { onDelete: "cascade" }),
+    ordinal: integer("ordinal").notNull(),
+    row: integer("row").notNull(),
+    col: integer("col").notNull(),
+    latitude: real("latitude").notNull(),
+    longitude: real("longitude").notNull(),
+    locationCoordinate: text("location_coordinate").notNull(),
+    tag: text("tag").notNull(),
+    state: text("state", { enum: ["prepared", "submitting"] }).notNull(),
+    claimId: text("claim_id"),
+    claimedAt: text("claimed_at"),
+  },
+  (table) => [
+    uniqueIndex("maps_scan_points_order_idx").on(table.scanId, table.ordinal),
+    uniqueIndex("maps_scan_points_cell_idx").on(
+      table.scanId,
+      table.row,
+      table.col,
+    ),
+    uniqueIndex("maps_scan_points_tag_idx").on(table.tag),
+    uniqueIndex("maps_scan_points_claim_idx").on(table.claimId),
+  ],
+);
