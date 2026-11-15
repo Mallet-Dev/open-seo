@@ -257,14 +257,15 @@
   z-index: 2;
 }
 .maps-point-strong {
-  background: #236c51;
+  background: #126782;
+  color: #fff;
 }
 .maps-point-visible {
-  background: #d0df89;
-  color: #2c4225;
+  background: #b7e6f2;
+  color: #08252f;
 }
 .maps-point-low {
-  background: #efd4a0;
+  background: #f6d5bc;
   color: #5e4824;
 }
 .maps-point-absent {
@@ -332,13 +333,14 @@
   border-radius: 50%;
 }
 .maps-key-strong {
-  background: #236c51;
+  background: #126782;
+  color: #fff;
 }
 .maps-key-visible {
-  background: #b5c966;
+  background: #70bdd4;
 }
 .maps-key-low {
-  background: #e6bd79;
+  background: #ef7625;
 }
 .maps-key-unknown {
   background: #b7c1b7;
@@ -678,4 +680,74 @@ html[data-theme="openseo-dark"] .maps-point-absent {
   font-size: 12px;
   line-height: 1.6;
   margin: 12px 0 0;
+}
+
+.maps-view-switch {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 12px;
+}
+.maps-view-switch button {
+  border: 1px solid var(--maps-line);
+  border-radius: 6px;
+  background: var(--workspace-panel);
+  color: var(--maps-muted);
+  padding: 8px 13px;
+  font-size: 12px;
+}
+.maps-view-switch button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--workspace-brand);
+  border-color: var(--workspace-brand);
+}
+.maps-view-switch button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.maps-tile-notice,
+.maps-tile-error {
+  margin: 12px 14px 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--maps-muted);
+}
+.maps-tile-notice a {
+  text-decoration: underline;
+}
+.maps-street {
+  height: 470px;
+  min-height: 320px;
+  width: calc(100% - 28px);
+  margin: 0 14px;
+  border-radius: 7px;
+  border: 1px solid var(--maps-line);
+  isolation: isolate;
+  color: #08252f;
+}
+.maps-street .leaflet-control-attribution {
+  font-size: 11px;
+}
+.maps-street-point {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 3px solid #f6f9fb;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px #08252f1a;
+}
+.maps-street-point.is-selected,
+.maps-street-point:focus-visible {
+  box-shadow:
+    0 0 0 3px #08252f,
+    0 0 0 8px #ffffffb8;
+}
+@media (max-width: 640px) {
+  .maps-street {
+    height: 350px;
+    width: calc(100% - 18px);
+    margin: 0 9px;
+  }
 }

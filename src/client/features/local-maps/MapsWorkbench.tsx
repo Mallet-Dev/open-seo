@@ -1,8 +1,12 @@
+import { MapsEvidence } from "./MapsEvidence";
+import { MapsStreetMap } from "./MapsStreetMap";
+import { mapCoordinates } from "./mapCoordinates";
+import { pointTone } from "./mapsPointTone";
 import { mapsBusinesses } from "./mapsBusinesses";
 import { MapsBusinessComparison } from "./MapsBusinessComparison";
 import { pointLabel } from "./mapsPointLabel";
-import { useRef, useState } from "react";
-import { Check, Compass, MapPin, Minus, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Compass, Minus, X } from "lucide-react";
 import {
   compareMapsRuns,
   mapsPointRank,
@@ -25,6 +29,12 @@ export function MapsWorkbench({
   const [selected, setSelected] = useState(12 < run.points.length ? 12 : 0);
   const [selection, setView] = useState<MapsBusiness>(business);
   const [selectionName, setViewName] = useState(name);
+  const [street, setStreet] = useState(false);
+  const geometry = useMemo(
+    () => mapCoordinates(run.spec.points),
+    [run.spec.points],
+  );
+  const showStreet = street && geometry.supported;
   const pointButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const active = Math.min(selected, run.points.length - 1);
   const { businesses, trackedAliases } = mapsBusinesses(run, business, name);
@@ -57,8 +67,8 @@ export function MapsWorkbench({
     );
     if (next >= 0) {
       setSelected(next);
-      pointButtons.current[next]?.focus();
     }
+    return next >= 0 ? next : index;
   };
   return (
     <section className="maps-workbench" aria-label="Maps rank evidence">
@@ -126,101 +136,139 @@ export function MapsWorkbench({
               ))}
             </select>
           </div>
-          <div
-            className="maps-field"
-            role="group"
-            aria-label="Geographic rank points. Use arrow keys to explore."
-          >
-            <span className="maps-north" aria-hidden="true">
-              N ↑
-            </span>
-            <span className="maps-latitude">{north.toFixed(3)}° N</span>
-            <span className="maps-longitude">{west.toFixed(3)}°</span>
-            <svg
-              className="maps-grid-lines"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
+          <div className="maps-view-switch" role="group" aria-label="Map view">
+            <button
+              type="button"
+              aria-pressed={!showStreet}
+              onClick={() => setStreet(false)}
             >
-              {[...new Set(latitudes)].map((latitude) => {
-                const position =
-                  12 + ((north - latitude) / (north - south || 1)) * 76;
-                return (
-                  <line
-                    key={`lat:${latitude}`}
-                    x1="12"
-                    y1={position}
-                    x2="88"
-                    y2={position}
-                  />
-                );
-              })}
-              {[...new Set(longitudes)].map((longitude) => {
-                const position =
-                  12 + ((longitude - west) / (east - west || 1)) * 76;
-                return (
-                  <line
-                    key={`lng:${longitude}`}
-                    x1={position}
-                    y1="12"
-                    x2={position}
-                    y2="88"
-                  />
-                );
-              })}
-            </svg>
-            {run.spec.points.map((point, index) => {
-              const rank = mapsPointRank(run.points[index], view);
-              const status = run.points[index].status;
-              const tone =
-                status !== "success"
-                  ? status
-                  : rank === null
-                    ? "absent"
-                    : rank <= 3
-                      ? "strong"
-                      : rank <= 10
-                        ? "visible"
-                        : "low";
-              return (
-                <button
-                  key={`${point.row}:${point.col}`}
-                  ref={(element) => {
-                    pointButtons.current[index] = element;
-                  }}
-                  className={`maps-point maps-point-${tone}${active === index ? " is-selected" : ""}`}
-                  style={{
-                    left: `${12 + ((point.longitude - west) / (east - west || 1)) * 76}%`,
-                    top: `${12 + ((north - point.latitude) / (north - south || 1)) * 76}%`,
-                  }}
-                  aria-label={`Point ${point.row + 1}, ${point.col + 1}: ${pointLabel(run, index, view)}`}
-                  aria-pressed={active === index}
-                  tabIndex={active === index ? 0 : -1}
-                  onClick={() => setSelected(index)}
-                  onKeyDown={(event) => {
-                    if (
-                      [
-                        "ArrowDown",
-                        "ArrowUp",
-                        "ArrowLeft",
-                        "ArrowRight",
-                      ].includes(event.key)
-                    ) {
-                      event.preventDefault();
-                      move(index, event.key);
-                    }
-                  }}
-                >
-                  {rank ??
-                    (status === "failed" ? (
-                      <X size={17} aria-hidden="true" />
-                    ) : (
-                      <Minus size={17} aria-hidden="true" />
-                    ))}
-                </button>
-              );
-            })}
+              Grid
+            </button>
+            <button
+              type="button"
+              aria-pressed={showStreet}
+              disabled={!geometry.supported}
+              onClick={() => setStreet(true)}
+            >
+              Street map
+            </button>
           </div>
+          {street && geometry.supported ? (
+            <MapsStreetMap
+              run={run}
+              coordinates={geometry.coordinates}
+              view={view}
+              active={active}
+              onSelect={setSelected}
+              onMove={move}
+            />
+          ) : (
+            <div
+              className="maps-field"
+              role="group"
+              aria-label="Geographic rank points. Use arrow keys to explore."
+            >
+              <span className="maps-north" aria-hidden="true">
+                N ↑
+              </span>
+              <span className="maps-latitude">{north.toFixed(3)}° N</span>
+              <span className="maps-longitude">{west.toFixed(3)}°</span>
+              <svg
+                className="maps-grid-lines"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {[...new Set(latitudes)].map((latitude) => {
+                  const position =
+                    12 + ((north - latitude) / (north - south || 1)) * 76;
+                  return (
+                    <line
+                      key={`lat:${latitude}`}
+                      x1="12"
+                      y1={position}
+                      x2="88"
+                      y2={position}
+                    />
+                  );
+                })}
+                {[...new Set(longitudes)].map((longitude) => {
+                  const position =
+                    12 + ((longitude - west) / (east - west || 1)) * 76;
+                  return (
+                    <line
+                      key={`lng:${longitude}`}
+                      x1={position}
+                      y1="12"
+                      x2={position}
+                      y2="88"
+                    />
+                  );
+                })}
+              </svg>
+              {run.spec.points.map((point, index) => {
+                const rank = mapsPointRank(run.points[index], view);
+                const status = run.points[index].status;
+                const tone = pointTone(run, index, view);
+                return (
+                  <button
+                    key={`${point.row}:${point.col}`}
+                    ref={(element) => {
+                      pointButtons.current[index] = element;
+                    }}
+                    className={`maps-point maps-point-${tone}${active === index ? " is-selected" : ""}`}
+                    style={{
+                      left: `${12 + ((point.longitude - west) / (east - west || 1)) * 76}%`,
+                      top: `${12 + ((north - point.latitude) / (north - south || 1)) * 76}%`,
+                    }}
+                    aria-label={`Point ${point.row + 1}, ${point.col + 1}: ${pointLabel(run, index, view)}`}
+                    aria-pressed={active === index}
+                    tabIndex={active === index ? 0 : -1}
+                    onClick={() => setSelected(index)}
+                    onKeyDown={(event) => {
+                      if (
+                        [
+                          "ArrowDown",
+                          "ArrowUp",
+                          "ArrowLeft",
+                          "ArrowRight",
+                        ].includes(event.key)
+                      ) {
+                        event.preventDefault();
+                        pointButtons.current[move(index, event.key)]?.focus();
+                      }
+                    }}
+                  >
+                    {rank ??
+                      (status === "failed" ? (
+                        <X size={17} aria-hidden="true" />
+                      ) : (
+                        <Minus size={17} aria-hidden="true" />
+                      ))}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!showStreet && (
+            <p className="maps-tile-notice">
+              {geometry.supported ? (
+                <>
+                  Street map sends the viewed area and further pan or zoom
+                  requests to OpenStreetMap.{" "}
+                  <a
+                    href="https://osmfoundation.org/wiki/Privacy_Policy"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Privacy
+                  </a>
+                </>
+              ) : (
+                geometry.reason
+              )}
+            </p>
+          )}
           <div className="maps-legend">
             <span>
               <i className="maps-key-strong" />
@@ -247,7 +295,7 @@ export function MapsWorkbench({
               · {run.spec.device} · depth {run.spec.depth}
             </span>
             <span>
-              {run.spec.languageCode} · zoom {run.spec.zoom} ·{" "}
+              {run.spec.languageCode} · scan zoom {run.spec.zoom} ·{" "}
               {run.spec.rankBasis} rank
             </span>
           </div>
@@ -274,114 +322,5 @@ export function MapsWorkbench({
         </div>
       )}
     </section>
-  );
-}
-
-function MapsEvidence({
-  run,
-  active,
-  view,
-}: {
-  run: MapsRun;
-  active: number;
-  view: MapsBusiness;
-}) {
-  const observation = run.points[active];
-  const coordinate = run.spec.points[active];
-  return (
-    <aside
-      className="maps-evidence"
-      aria-label="Selected point evidence"
-      aria-live="polite"
-    >
-      <header
-        key={`${run.id}:${active}:${view.kind}:${view.value}`}
-        className="maps-evidence-header"
-      >
-        <div className="maps-point-caption">
-          <MapPin size={16} aria-hidden="true" />
-          Point {coordinate.row + 1}.{coordinate.col + 1}
-        </div>
-        <h2>{pointLabel(run, active, view)}</h2>
-        <p>
-          {coordinate.latitude.toFixed(5)}, {coordinate.longitude.toFixed(5)}
-        </p>
-      </header>
-      {observation.status === "success" ? (
-        <>
-          <div className="maps-evidence-context">
-            <span>
-              {observation.results.length} returned · {observation.coverage}
-            </span>
-            <time dateTime={observation.observedAt}>
-              {new Date(observation.observedAt).toLocaleString("en-CA", {
-                timeZone: "UTC",
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: false,
-              })}{" "}
-              UTC
-            </time>
-          </div>
-          <ol className="maps-results">
-            {observation.results
-              .toSorted((a, b) => a.rank - b.rank)
-              .map((result) => {
-                const isSelected =
-                  (view.kind === "cid" ? result.cid : result.placeId) ===
-                  view.value;
-                return (
-                  <li
-                    key={result.rank}
-                    className={isSelected ? "is-target" : ""}
-                  >
-                    <span className="maps-result-rank">{result.rank}</span>
-                    <div>
-                      <strong>{result.title}</strong>
-                      <span>
-                        {result.cid
-                          ? `CID ${result.cid}`
-                          : result.placeId
-                            ? `Place ${result.placeId}`
-                            : "Identity unavailable"}
-                      </span>
-                    </div>
-                    {isSelected && (
-                      <Check size={16} aria-label="Selected business" />
-                    )}
-                  </li>
-                );
-              })}
-          </ol>
-          {observation.coverage === "sparse" && (
-            <p className="maps-evidence-note">
-              Only these results were returned. An absent business has no
-              observed rank.
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="maps-evidence-note">
-          {observation.status === "failed"
-            ? observation.message
-            : observation.status === "excluded"
-              ? observation.reason
-              : observation.status === "pending"
-                ? "This point has not completed."
-                : "No observation was saved for this point."}
-        </p>
-      )}
-      <footer>
-        <span>Source</span>
-        <strong>{run.spec.source}</strong>
-        <span>
-          {run.provenance === "invented"
-            ? "Invented data"
-            : "Collected observation"}
-        </span>
-      </footer>
-    </aside>
   );
 }
