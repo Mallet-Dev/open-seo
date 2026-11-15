@@ -7,6 +7,8 @@ import * as sqliteAuth from "./better-auth-schema";
 import * as sqliteBilling from "./billing.schema";
 import * as sqliteGa4 from "./ga4.schema";
 import * as sqliteGsc from "./gsc.schema";
+import * as sqliteMaps from "./local-maps.schema";
+import * as pgMaps from "./pg/local-maps.schema";
 import * as sqliteTelemetry from "./telemetry.schema";
 import * as pgApp from "./pg/app.schema";
 import * as pgProjectContext from "./pg/project-context.schema";
@@ -36,7 +38,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteBilling &
   typeof sqliteGa4 &
   typeof sqliteGsc &
-  typeof sqliteTelemetry;
+  typeof sqliteTelemetry &
+  typeof sqliteMaps;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -50,6 +53,7 @@ const runtimeSchema =
         ...pgGa4,
         ...pgGsc,
         ...pgTelemetry,
+        ...pgMaps,
       }
     : {
         ...sqliteApp,
@@ -61,6 +65,7 @@ const runtimeSchema =
         ...sqliteGa4,
         ...sqliteGsc,
         ...sqliteTelemetry,
+        ...sqliteMaps,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -107,4 +112,8 @@ export const {
   gscRetainedNotes,
   gscRetainedTargets,
   telemetryState,
+  mapsCampaigns,
+  mapsRuns,
+  mapsPoints,
+  mapsResults,
 } = schema;

@@ -5,6 +5,7 @@ import {
   Globe,
   LayoutDashboard,
   Link2,
+  MapPin,
   MessageSquare,
   Search,
   Sparkles,
@@ -36,6 +37,11 @@ const projectNavItems = [
     to: "/p/$projectId/rank-tracking" as const,
     label: "Rank Tracking",
     icon: TrendingUp,
+  },
+  {
+    to: "/p/$projectId/maps" as const,
+    label: "Maps",
+    icon: MapPin,
   },
   {
     to: "/p/$projectId/search-performance" as const,
@@ -118,6 +124,7 @@ export function getProjectNavGroups(projectId: string) {
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
+        byPath("/p/$projectId/maps"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
       ],

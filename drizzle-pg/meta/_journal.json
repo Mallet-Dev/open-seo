@@ -162,6 +162,13 @@
       "when": 1794732014274,
       "tag": "0022_retained_gsc",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794736736800,
+      "tag": "0023_maps_history",
+      "breakpoints": true
     }
   ]
 }
