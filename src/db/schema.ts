@@ -101,5 +101,10 @@ export const {
   billingCustomerStatus,
   ga4Connections,
   gscConnections,
+  gscRetainedSources,
+  gscRetainedImports,
+  gscRetainedRows,
+  gscRetainedNotes,
+  gscRetainedTargets,
   telemetryState,
 } = schema;
