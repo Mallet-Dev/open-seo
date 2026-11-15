@@ -182,6 +182,8 @@ export function AnalysisPage({
         <AnalysisReport
           key={JSON.stringify(request)}
           result={query.data}
+          projectId={projectId}
+          receivedAt={query.dataUpdatedAt}
           pageFocus={request?.kind === "landing_pages" ? pageFocus : undefined}
           onPage={(offset) =>
             setRequest((previous) =>

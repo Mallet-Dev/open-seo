@@ -1,3 +1,6 @@
+import { AnalysisPagination } from "./AnalysisPagination";
+import { buildAnalysisExport } from "./analysisExport";
+import { downloadFile } from "@/client/lib/download";
 import { normalizePageKey } from "@/shared/search-page";
 import {
   analysisFieldLabel as label,
@@ -13,10 +16,14 @@ import type { SearchAnalysisResult } from "@/server/features/search-intelligence
 type Ready = Extract<SearchAnalysisResult, { status: "ready" }>;
 export function AnalysisReport({
   result,
+  projectId,
+  receivedAt,
   onPage,
   pageFocus,
 }: {
   result: Ready;
+  projectId: string;
+  receivedAt: number;
   pageFocus?: string;
   onPage: (offset: number) => void;
 }) {
@@ -95,6 +102,28 @@ export function AnalysisReport({
     result.kind === "opportunities"
       ? result.report.totalCandidateRows
       : result.report.totalRowCount;
+  function exportReport(exportFormat: "csv" | "json") {
+    const fields = [
+      ...dimensions,
+      ...metrics,
+      ...(isOpportunity ? ["joinStatus"] : []),
+    ];
+    downloadFile(
+      buildAnalysisExport({
+        result,
+        projectId,
+        fields,
+        visibleRows: visible.map(({ row }) => row),
+        filter,
+        focusedPage,
+        clientReceivedAt: new Date(receivedAt).toISOString(),
+        exportedAt: new Date().toISOString(),
+        format: exportFormat,
+      }),
+      `performance-${result.kind === "analytics" ? result.report.request.reportKind : "opportunities"}-${dates.startDate}-${dates.endDate}.${exportFormat}`,
+      exportFormat === "csv" ? "text/csv" : "application/json",
+    );
+  }
   return (
     <section className="analysis-report" aria-label="First-party report">
       <div className="analysis-source">
@@ -115,6 +144,23 @@ export function AnalysisReport({
         <span className="analysis-source-badge">
           {result.kind === "opportunities" ? "GSC + GA4" : "Google Analytics"}
         </span>
+      </div>
+      <div className="maps-toolbar" aria-label="Report exports">
+        <button
+          type="button"
+          className="maps-action maps-action-secondary"
+          disabled={!visible.length}
+          onClick={() => exportReport("csv")}
+        >
+          Export visible CSV
+        </button>
+        <button
+          type="button"
+          className="maps-action maps-action-secondary"
+          onClick={() => exportReport("json")}
+        >
+          Save report evidence (JSON)
+        </button>
       </div>
       {(limited || warnings.length > 0 || diagnostics.length > 0) && (
         <div className="analysis-notice" role="status">
@@ -277,40 +323,6 @@ export function AnalysisReport({
         </div>
       )}
     </section>
-  );
-}
-
-function AnalysisPagination({
-  pageInfo,
-  count,
-  onPage,
-}: {
-  pageInfo: Extract<Ready, { kind: "analytics" }>["report"]["pageInfo"];
-  count: number;
-  onPage: (offset: number) => void;
-}) {
-  return (
-    <div className="analysis-pagination">
-      <button
-        className="maps-action maps-action-secondary"
-        disabled={pageInfo.offset === 0}
-        onClick={() => onPage(Math.max(0, pageInfo.offset - pageInfo.limit))}
-      >
-        Previous
-      </button>
-      <span>
-        Rows {count ? pageInfo.offset + 1 : 0}–{pageInfo.offset + count}
-      </span>
-      <button
-        className="maps-action maps-action-secondary"
-        disabled={!pageInfo.hasMore || pageInfo.nextOffset === null}
-        onClick={() => {
-          if (pageInfo.nextOffset !== null) onPage(pageInfo.nextOffset);
-        }}
-      >
-        Next
-      </button>
-    </div>
   );
 }
 
