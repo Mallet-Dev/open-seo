@@ -1,3 +1,6 @@
+import { mapsPointTask, prepareMapsSpec } from "@/shared/maps-collection";
+import { postMapsTask } from "./maps-tasks";
+import { MapsTaskSubmissionError } from "./client";
 /* eslint-disable max-lines */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -64,6 +67,10 @@ vi.mock("@/server/lib/dataforseo/labs", () => ({
   fetchRelevantPages: vi.fn(),
   fetchKeywordOverview: vi.fn(),
   fetchSerpCompetitors: vi.fn(),
+}));
+vi.mock("@/server/lib/dataforseo/maps-tasks", () => ({
+  postMapsTask: vi.fn(),
+  fetchMapsTaskResult: vi.fn(),
 }));
 vi.mock("@/server/lib/dataforseo/serp", () => ({
   fetchLiveSerp: vi.fn(),
@@ -527,5 +534,98 @@ describe("mapDataforseoPathToCreditFeature", () => {
         "live",
       ]),
     ).toBe("keyword_research");
+  });
+});
+
+describe("queued Maps submission recovery", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setupHostedMode();
+    mockBalances(100, 0);
+    trackMock.mockResolvedValue(undefined);
+    vi.mocked(postMapsTask).mockReset();
+  });
+  const input = mapsPointTask(
+    "11000000-0000-4000-8000-000000000001",
+    prepareMapsSpec({
+      query: "tile",
+      languageCode: "en",
+      center: { latitude: 43.7, longitude: -79.4 },
+    }),
+    0,
+  );
+  const posted = {
+    taskId: "00000000-0000-0000-0000-000000000001",
+    tag: input.tag,
+    providerCostUsd: 0.0006,
+  };
+  const receipt = {
+    taskId: posted.taskId,
+    requestTag: input.tag,
+    providerTag: input.tag,
+    providerStatus: 20100,
+    providerCostUsd: 0.0006,
+    identityVerified: true,
+    returnedTaskCount: 1,
+    returnedTaskIds: [posted.taskId],
+  };
+  function provider() {
+    vi.mocked(postMapsTask).mockImplementation(async (_input, capture) => {
+      capture.current = receipt;
+      return {
+        data: posted,
+        billing: {
+          path: ["v3", "serp", "google", "maps", "task_post"],
+          costUsd: 0.0006,
+        },
+      };
+    });
+  }
+  it("meters each point once and returns its handle", async () => {
+    provider();
+    expect(
+      await createDataforseoClient(billingCustomer).serp.mapsTaskPost(input),
+    ).toEqual(posted);
+    expect(postMapsTask).toHaveBeenCalledTimes(1);
+    expect(trackMock).toHaveBeenCalledTimes(1);
+    expect(trackMock.mock.calls[0][0].value).toBe(1);
+  });
+  it("preserves the known handle when post-success billing fails without reposting", async () => {
+    provider();
+    trackMock.mockRejectedValueOnce(new Error("billing unavailable"));
+    const error: unknown = await createDataforseoClient(billingCustomer)
+      .serp.mapsTaskPost(input)
+      .catch((caught: unknown) => caught);
+    if (!(error instanceof MapsTaskSubmissionError))
+      throw new Error("Expected Maps receipt recovery");
+    expect(error).toBeInstanceOf(MapsTaskSubmissionError);
+    expect(error.receipt).toEqual(receipt);
+    expect(postMapsTask).toHaveBeenCalledTimes(1);
+    expect(trackMock).toHaveBeenCalledTimes(1);
+  });
+  it("preserves an unverified receipt and still meters a charged validation failure", async () => {
+    vi.mocked(postMapsTask).mockImplementation(async (_input, capture) => {
+      capture.current = {
+        ...receipt,
+        identityVerified: false,
+        providerTag: "wrong",
+      };
+      throw new DataforseoChargedTaskError(
+        "Maps submission response could not be verified",
+        {
+          path: ["v3", "serp", "google", "maps", "task_post"],
+          costUsd: 0.0006,
+        },
+      );
+    });
+    const error: unknown = await createDataforseoClient(billingCustomer)
+      .serp.mapsTaskPost(input)
+      .catch((caught: unknown) => caught);
+    if (!(error instanceof MapsTaskSubmissionError))
+      throw new Error("Expected Maps receipt recovery");
+    expect(error).toBeInstanceOf(MapsTaskSubmissionError);
+    expect(error.receipt.identityVerified).toBe(false);
+    expect(trackMock).toHaveBeenCalledTimes(1);
+    expect(postMapsTask).toHaveBeenCalledTimes(1);
   });
 });

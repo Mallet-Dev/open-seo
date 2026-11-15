@@ -1,3 +1,5 @@
+import type { MapsPointTask } from "@/shared/maps-collection";
+import type { MapsPostReceipt } from "./maps-tasks";
 import {
   type CreditFeature,
   mapDataforseoPathToCreditFeature,
@@ -58,6 +60,20 @@ function meter<I, T>(
       async () => pick(await loadDataforseoSections())(input),
       input.creditFeature ?? defaultFeature,
     );
+}
+
+export class MapsTaskSubmissionError extends AppError {
+  constructor(
+    public readonly receipt: MapsPostReceipt,
+    cause: unknown,
+  ) {
+    super(
+      "INTERNAL_ERROR",
+      "Maps submission could not finish. A provider receipt is available; do not submit again",
+    );
+    this.name = "MapsTaskSubmissionError";
+    this.cause = cause;
+  }
 }
 
 export function createDataforseoClient(customer: BillingCustomerContext) {
@@ -123,6 +139,25 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         "rank_tracking",
       ),
       local: meter(customer, (s) => s.fetchLocalSerp, "local_seo"),
+      mapsTaskPost: async (input: MapsPointTask) => {
+        const receipt: { current: MapsPostReceipt | null } = { current: null };
+        try {
+          return await meterDataforseoCall(
+            customer,
+            async () => {
+              const result = await (
+                await loadDataforseoSections()
+              ).postMapsTask(input, receipt);
+              return result;
+            },
+            "local_seo",
+          );
+        } catch (error) {
+          if (receipt.current)
+            throw new MapsTaskSubmissionError(receipt.current, error);
+          throw error;
+        }
+      },
     },
     labs: {
       // Callers (e.g. the keyword-metrics MCP tool) can attribute the spend to
