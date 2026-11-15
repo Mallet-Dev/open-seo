@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -28,9 +29,13 @@ const shortDate = (value: number) =>
     timeZone: "UTC",
   });
 export function RetainedSearchReport({
+  projectId,
+  range,
   report,
   fetching,
 }: {
+  projectId: string;
+  range: { startDate: string; endDate: string } | null;
   report: Report;
   fetching: boolean;
 }) {
@@ -104,7 +109,7 @@ export function RetainedSearchReport({
   });
   return (
     <div className="retained-search-report space-y-5" aria-busy={fetching}>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-base-300 py-5 lg:grid-cols-4">
+      <div className="retained-metrics">
         <Metric label="Clicks" value={number.format(report.totals.clicks)} />
         <Metric
           label="Impressions"
@@ -140,7 +145,10 @@ export function RetainedSearchReport({
         </p>
       </div>
       {report.daily.length ? (
-        <div className="h-40" aria-label="Daily impression-weighted position">
+        <div
+          className="retained-trend h-40"
+          aria-label="Daily impression-weighted position"
+        >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               accessibilityLayer
@@ -156,7 +164,7 @@ export function RetainedSearchReport({
                 minTickGap={36}
                 tick={{
                   fontSize: 11,
-                  fill: "var(--color-base-content)",
+                  fill: "var(--maps-muted)",
                 }}
                 axisLine={false}
                 tickLine={false}
@@ -166,7 +174,7 @@ export function RetainedSearchReport({
                 width={35}
                 tick={{
                   fontSize: 11,
-                  fill: "var(--color-base-content)",
+                  fill: "var(--maps-muted)",
                 }}
                 axisLine={false}
                 tickLine={false}
@@ -189,7 +197,7 @@ export function RetainedSearchReport({
               />
               <Line
                 dataKey="position"
-                stroke="var(--color-primary)"
+                stroke="var(--workspace-link)"
                 strokeWidth={2}
                 dot={false}
                 activeDot={{ r: 4 }}
@@ -200,85 +208,103 @@ export function RetainedSearchReport({
           </ResponsiveContainer>
         </div>
       ) : null}
-      <div className="overflow-hidden rounded-xl border border-base-300">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
-          <h2 className="font-medium">
-            Queries{" "}
-            <span className="ml-2 text-xs font-normal text-base-content/50">
-              {number.format(rows.length)}
-            </span>
-          </h2>
-          <input
-            className="input input-bordered input-sm w-full sm:w-64"
-            type="search"
-            placeholder="Find a query"
-            ref={querySearch}
-            aria-label="Find a retained query"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              table.setPageIndex(0);
-            }}
+      <div className={`retained-query-layout${detail ? " has-detail" : ""}`}>
+        <div className="retained-query-table overflow-hidden rounded-xl border border-base-300">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
+            <h2 className="font-medium">
+              Queries{" "}
+              <span className="ml-2 text-xs font-normal text-base-content/50">
+                {number.format(rows.length)}
+              </span>
+            </h2>
+            <input
+              className="input input-bordered input-sm w-full sm:w-64"
+              type="search"
+              placeholder="Find a query"
+              ref={querySearch}
+              aria-label="Find a retained query"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                table.setPageIndex(0);
+              }}
+            />
+          </div>
+          <AppDataTable
+            table={table}
+            empty={
+              <p className="p-6 text-sm text-base-content/60">
+                No observations in this view.
+              </p>
+            }
+            getRowClassName={(row) =>
+              row.original.query === selected
+                ? "bg-primary/10"
+                : "hover:bg-base-200/60 motion-safe:transition-colors"
+            }
+          />
+          <TablePagination
+            page={table.getState().pagination.pageIndex + 1}
+            pageSize={table.getState().pagination.pageSize}
+            pageSizes={[25, 50, 100]}
+            totalCount={rows.length}
+            hasNextPage={table.getCanNextPage()}
+            isLoading={fetching}
+            onPageChange={(page) => table.setPageIndex(page - 1)}
+            onPageSizeChange={(size) => table.setPageSize(size)}
           />
         </div>
-        <AppDataTable
-          table={table}
-          empty={
-            <p className="p-6 text-sm text-base-content/60">
-              No observations in this view.
+        {detail ? (
+          <section id="retained-query-detail" className="retained-query-detail">
+            <div className="retained-detail-heading flex items-start justify-between gap-3">
+              <h3 className="font-medium">{detail.query}</h3>
+              <button
+                className="btn btn-ghost btn-xs btn-square"
+                aria-label="Close query details"
+                onClick={() => {
+                  setSelected(null);
+                  (queryTrigger.current?.isConnected
+                    ? queryTrigger.current
+                    : querySearch.current
+                  )?.focus();
+                }}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-base-content/60">
+              Observed on {detail.daysObserved} days across {detail.pageCount}{" "}
+              URLs.
             </p>
-          }
-          getRowClassName={(row) =>
-            row.original.query === selected
-              ? "bg-primary/10"
-              : "hover:bg-base-200/60 motion-safe:transition-colors"
-          }
-        />
-        <TablePagination
-          page={table.getState().pagination.pageIndex + 1}
-          pageSize={table.getState().pagination.pageSize}
-          pageSizes={[25, 50, 100]}
-          totalCount={rows.length}
-          hasNextPage={table.getCanNextPage()}
-          isLoading={fetching}
-          onPageChange={(page) => table.setPageIndex(page - 1)}
-          onPageSizeChange={(size) => table.setPageSize(size)}
-        />
+            {detail.dominantPage ? (
+              <SafeExternalLink
+                url={detail.dominantPage}
+                label={detail.dominantPage}
+                className="mt-3 inline-flex max-w-full items-center gap-2 break-all text-sm text-primary hover:underline"
+              />
+            ) : null}
+            {detail.dominantPage && range && (
+              <Link
+                className="maps-action maps-action-secondary mt-4 text-xs"
+                to="/p/$projectId/performance"
+                params={{ projectId }}
+                search={{
+                  page: detail.dominantPage,
+                  startDate: range.startDate,
+                  endDate: range.endDate,
+                }}
+              >
+                Landing-page outcomes
+              </Link>
+            )}
+            {detail.dominantPage && !range && (
+              <p role="status" className="retained-context-pending">
+                Updating the report before opening outcomes…
+              </p>
+            )}
+          </section>
+        ) : null}
       </div>
-      {detail ? (
-        <section
-          id="retained-query-detail"
-          className="retained-query-detail rounded-xl border border-base-300 p-5"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="font-medium">{detail.query}</h3>
-            <button
-              className="btn btn-ghost btn-xs btn-square"
-              aria-label="Close query details"
-              onClick={() => {
-                setSelected(null);
-                (queryTrigger.current?.isConnected
-                  ? queryTrigger.current
-                  : querySearch.current
-                )?.focus();
-              }}
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-          <p className="mt-2 text-sm text-base-content/60">
-            Observed on {detail.daysObserved} days across {detail.pageCount}{" "}
-            URLs.
-          </p>
-          {detail.dominantPage ? (
-            <SafeExternalLink
-              url={detail.dominantPage}
-              label={detail.dominantPage}
-              className="mt-3 inline-flex max-w-full items-center gap-2 break-all text-sm text-primary hover:underline"
-            />
-          ) : null}
-        </section>
-      ) : null}
       <p className="text-xs text-base-content/60">
         Tracked queries: {report.observedTargets} observed of{" "}
         {report.selectedTargets} selected.

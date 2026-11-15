@@ -13,7 +13,12 @@ function pointLabel(run: MapsRun, index: number, business: MapsBusiness) {
   const rank = mapsPointRank(point, business);
   if (rank !== null) return `Rank ${rank}`;
   if (point.status === "success") return "Not found in returned results";
-  return point.status === "unobserved" ? "Not observed" : point.status;
+  return {
+    unobserved: "Not observed",
+    failed: "Search failed",
+    excluded: "Excluded",
+    pending: "Pending",
+  }[point.status];
 }
 export function MapsWorkbench({
   run,

@@ -29,7 +29,9 @@ export function RetainedSearchPerformance({
       .slice(0, 10),
   );
   const [endDate, setEndDate] = useState(end);
-  const [device, setDevice] = useState("ALL");
+  const [device, setDevice] = useState<"ALL" | "DESKTOP" | "MOBILE" | "TABLET">(
+    "ALL",
+  );
   const [country, setCountry] = useState("ALL");
   const [trackedOnly, setTrackedOnly] = useState(false);
   const reportQuery = useQuery({
@@ -55,7 +57,7 @@ export function RetainedSearchPerformance({
           trackedOnly,
           startDate,
           endDate,
-          device: device as "ALL" | "MOBILE" | "DESKTOP" | "TABLET",
+          device,
           country,
         },
       }),
@@ -71,7 +73,10 @@ export function RetainedSearchPerformance({
   });
   const report = reportQuery.data;
   return (
-    <section className="space-y-5" aria-label="Saved Search Console data">
+    <section
+      className="retained-search space-y-5"
+      aria-label="Saved Search Console data"
+    >
       <RetainedSearchImport
         projectId={projectId}
         source={source}
@@ -91,7 +96,7 @@ export function RetainedSearchPerformance({
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="retained-filters flex flex-wrap items-center gap-3">
             <label className="text-xs text-base-content/60">
               From
               <input
@@ -123,7 +128,16 @@ export function RetainedSearchPerformance({
               className="select select-bordered select-sm w-auto"
               value={device}
               aria-label="Retained device filter"
-              onChange={(e) => setDevice(e.target.value)}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (
+                  value === "ALL" ||
+                  value === "DESKTOP" ||
+                  value === "MOBILE" ||
+                  value === "TABLET"
+                )
+                  setDevice(value);
+              }}
             >
               <option value="ALL">All devices</option>
               {(report?.devices ?? [])
@@ -175,6 +189,14 @@ export function RetainedSearchPerformance({
                 {reportQuery.isFetching ? "Updating view" : "View updated"}
               </span>
               <RetainedSearchReport
+                projectId={projectId}
+                range={
+                  !reportQuery.isPlaceholderData &&
+                  !reportQuery.isFetching &&
+                  startDate <= endDate
+                    ? { startDate, endDate }
+                    : null
+                }
                 report={report}
                 fetching={reportQuery.isFetching}
               />

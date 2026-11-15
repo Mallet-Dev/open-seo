@@ -103,8 +103,8 @@ export function MapsPage({ projectId }: { projectId: string }) {
   const failure =
     campaigns.error ?? history.error ?? current.error ?? previous.error;
   return (
-    <main className="maps-page">
-      <header className="maps-page-header">
+    <main className="search-workspace">
+      <header className="search-workspace-header">
         <div>
           <span className="maps-eyebrow">Local search / Maps</span>
           <h1>Maps visibility</h1>

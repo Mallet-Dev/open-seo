@@ -57,14 +57,17 @@ export function RetainedNotesEditor({
     mutation.mutate(input.data);
   }
   return (
-    <details className="rounded-xl border border-base-300">
-      <summary className="cursor-pointer px-4 py-3 text-sm font-medium hover:bg-base-200/50 focus-visible:outline-2 focus-visible:outline-primary">
-        Tracking & notes{" "}
-        <span className="ml-2 text-xs font-normal text-base-content/50">
-          {saved.targets.length} queries
+    <details className="retained-disclosure">
+      <summary>
+        <span className="retained-disclosure-title">
+          Tracking & notes <span>{saved.targets.length} queries</span>
+        </span>
+        <span className="retained-disclosure-action">
+          <span className="when-closed">Edit</span>
+          <span className="when-open">Close</span>
         </span>
       </summary>
-      <div className="space-y-4 border-t border-base-300 p-4">
+      <div className="retained-notes-body space-y-4">
         <fieldset disabled={mutation.isPending} className="space-y-4">
           {saved.revision !== base ? (
             <div role="status" className="text-sm text-warning">

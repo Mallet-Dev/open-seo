@@ -71,7 +71,7 @@ export function RetainedSearchImport({
   }
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="retained-source-info flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium break-all">
             {source?.property ?? "Saved Search Console data"}

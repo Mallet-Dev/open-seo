@@ -377,8 +377,14 @@ function SearchPerformanceSource({ projectId }: { projectId: string }) {
     );
   const selected = chosen ?? (source.data?.revision ? "retained" : "live");
   return (
-    <>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pt-4 md:px-0">
+    <div
+      className={
+        selected === "retained"
+          ? "search-workspace retained-workspace"
+          : undefined
+      }
+    >
+      <div className="retained-source-switch mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pt-4 md:px-0">
         <button
           aria-pressed={selected === "retained"}
           className={`btn btn-sm ${selected === "retained" ? "btn-neutral" : "btn-ghost"}`}
@@ -397,11 +403,17 @@ function SearchPerformanceSource({ projectId }: { projectId: string }) {
       {selected === "live" ? (
         <LiveSearchPerformancePage key={projectId} projectId={projectId} />
       ) : (
-        <div className="overflow-auto px-4 py-5 pb-24 md:px-6">
-          <div className="mx-auto max-w-7xl space-y-5">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Search Performance
-            </h1>
+        <div className="retained-content">
+          <div className="space-y-5">
+            <header className="search-workspace-header">
+              <div>
+                <span className="maps-eyebrow">
+                  First-party search / Search Console
+                </span>
+                <h1>Search performance</h1>
+              </div>
+              <span className="retained-source-pill">Saved observations</span>
+            </header>
             <RetainedSearchPerformance
               key={`${projectId}:${source.data?.property ?? "unbound"}`}
               projectId={projectId}
@@ -410,6 +422,6 @@ function SearchPerformanceSource({ projectId }: { projectId: string }) {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

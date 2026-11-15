@@ -90,7 +90,11 @@ export function Ga4Card({
   return (
     <CardShell
       title="Organic traffic"
-      stamp="Google Analytics · last 28 days"
+      stamp={
+        report?.connected
+          ? `Google Analytics · ${report.request.resolvedDateRange.startDate} to ${report.request.resolvedDateRange.endDate} · ${report.request.propertyTimeZone}`
+          : "Google Analytics"
+      }
       action={
         <Link
           to="/p/$projectId/settings"
@@ -102,6 +106,12 @@ export function Ga4Card({
         </Link>
       }
     >
+      {report?.connected && report.reportMetadata.hasLimitedData && (
+        <p className="mb-3 text-sm text-warning" role="status">
+          Google Analytics reports limited data. Some totals or comparisons may
+          be incomplete.
+        </p>
+      )}
       {reportQuery.isPending ? (
         <div className="space-y-3" aria-busy>
           <div className="grid grid-cols-2 gap-3">
@@ -118,9 +128,13 @@ export function Ga4Card({
       ) : report?.connected ? (
         // Covers null (no report row) and 0: a zero-session period would
         // otherwise render an all-zero flatline chart in an empty box.
-        !report.totals.sessions ? (
+        report.totals.sessions === null ? (
           <p className="text-sm text-base-content/60">
-            No organic search traffic recorded in the last 28 days yet.
+            Session data is unavailable for this report.
+          </p>
+        ) : report.totals.sessions === 0 ? (
+          <p className="text-sm text-base-content/60">
+            No organic search sessions recorded in this period.
           </p>
         ) : (
           <div className="space-y-4">

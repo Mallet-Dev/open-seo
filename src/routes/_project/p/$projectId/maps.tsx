@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import mapsStyles from "@/client/features/local-maps/MapsWorkbench.css?url";
+import mapsStyles from "@/client/components/SearchWorkspace.css?url";
 import { MapsPage } from "@/client/features/local-maps/MapsPage";
 export const Route = createFileRoute("/_project/p/$projectId/maps")({
   component: MapsRoute,
