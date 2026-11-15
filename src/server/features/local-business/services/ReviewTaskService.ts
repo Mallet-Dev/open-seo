@@ -1,3 +1,5 @@
+import { ReviewSnapshotService } from "./ReviewSnapshotService";
+import { normalizeReviewEvidence } from "./normalizeReviewEvidence";
 import { z } from "zod";
 import {
   reviewTaskRequestSchema,
@@ -98,14 +100,33 @@ async function collect(
     billing.organizationId !== scope.organizationId
   )
     throw new AppError("FORBIDDEN");
+  const saved = await ReviewSnapshotService.read(scope, id);
+  if (saved) return { status: "completed" as const, snapshot: saved };
   if (!task.providerTaskId)
     throw new AppError(
       "CONFLICT",
       "Submission needs reconciliation; do not submit it again",
     );
-  return BusinessReviewsService.collect(
+  const result = await BusinessReviewsService.collect(
     { mode: "resume", taskId: task.providerTaskId },
     billing,
   );
+  if (result.outcome.status === "pending")
+    return { status: "processing" as const };
+  const evidence = normalizeReviewEvidence(
+    result.outcome.result,
+    requestFrom(task),
+  );
+  try {
+    return {
+      status: "completed" as const,
+      snapshot: await ReviewSnapshotService.publish(scope, id, evidence),
+    };
+  } catch (error) {
+    // Concurrent collectors return the complete first publication, never overwrite it.
+    const winner = await ReviewSnapshotService.read(scope, id);
+    if (winner) return { status: "completed" as const, snapshot: winner };
+    throw error;
+  }
 }
 export const ReviewTaskService = { prepare, read, start, collect };

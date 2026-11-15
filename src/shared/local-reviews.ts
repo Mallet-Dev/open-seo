@@ -6,12 +6,9 @@ export const reviewTaskRequestSchema = z
   .object({
     business: mapsBusinessSchema,
     locationCode: z.number().int().positive(),
-    languageCode: z
-      .string()
-      .trim()
-      .refine(isSupportedLanguageCode, {
-        message: "Unsupported language code",
-      }),
+    languageCode: z.string().trim().refine(isSupportedLanguageCode, {
+      message: "Unsupported language code",
+    }),
     depth: z.number().int().min(10).max(200).default(20),
     sortBy: z
       .enum(["newest", "highest_rating", "lowest_rating", "relevant"])
@@ -33,3 +30,56 @@ export const reviewTaskStates = [
   "queued",
   "unknown",
 ] as const;
+
+const nullableText = z.string().nullable();
+const nullableNumber = z.number().finite().nonnegative().nullable();
+export const reviewEvidenceRowSchema = z
+  .object({
+    reviewId: nullableText,
+    rank: nullableNumber,
+    author: nullableText,
+    text: nullableText,
+    originalText: nullableText,
+    language: nullableText,
+    ratingValue: nullableNumber,
+    ratingMax: nullableNumber,
+    ratingType: nullableText,
+    timestamp: nullableText,
+    timeAgo: nullableText,
+    sourceTitle: nullableText,
+    sourceDomain: nullableText,
+    reviewUrl: nullableText,
+    ownerAnswer: nullableText,
+    originalOwnerAnswer: nullableText,
+    ownerTimestamp: nullableText,
+    ownerTimeAgo: nullableText,
+    replyState: z.enum(["present", "absent", "unknown"]),
+  })
+  .strict()
+  .refine(
+    (row) =>
+      (row.replyState === "present") ===
+      Boolean(row.ownerAnswer?.trim() || row.originalOwnerAnswer?.trim()),
+    { message: "Reply state must match the returned answer content" },
+  );
+export const reviewEvidenceSchema = z
+  .object({
+    retrievedAt: z.iso.datetime(),
+    providerObservedAt: nullableText,
+    resultKind: z.enum(["empty", "sample"]),
+    title: nullableText,
+    cid: nullableText,
+    placeId: nullableText,
+    reportedReviewCount: z.number().int().nonnegative().nullable(),
+    reportedItemsCount: z.number().int().nonnegative().nullable(),
+    ratingValue: nullableNumber,
+    ratingMax: nullableNumber,
+    ratingType: nullableText,
+    rows: z.array(reviewEvidenceRowSchema),
+  })
+  .strict()
+  .refine(
+    (evidence) => evidence.resultKind !== "empty" || evidence.rows.length === 0,
+    { message: "An empty result cannot contain review rows" },
+  );
+export type ReviewEvidence = z.infer<typeof reviewEvidenceSchema>;

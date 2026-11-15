@@ -118,6 +118,8 @@ export const {
   gscRetainedTargets,
   telemetryState,
   businessReviewTasks,
+  businessReviewSnapshots,
+  businessReviewRows,
   mapsCampaigns,
   mapsRuns,
   mapsPoints,

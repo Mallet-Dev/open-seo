@@ -2,6 +2,7 @@ import {
   sqliteTable,
   text,
   integer,
+  real,
   index,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
@@ -39,5 +40,66 @@ export const businessReviewTasks = sqliteTable(
       table.organizationId,
     ),
     uniqueIndex("business_review_tasks_provider_idx").on(table.providerTaskId),
+  ],
+);
+
+export const businessReviewSnapshots = sqliteTable(
+  "business_review_snapshots",
+  {
+    taskId: text("task_id")
+      .primaryKey()
+      .references(() => businessReviewTasks.id, { onDelete: "cascade" }),
+    payloadHash: text("payload_hash").notNull(),
+    retrievedAt: text("retrieved_at").notNull(),
+    providerObservedAt: text("provider_observed_at"),
+    resultKind: text("result_kind", { enum: ["empty", "sample"] }).notNull(),
+    title: text("title"),
+    cid: text("cid"),
+    placeId: text("place_id"),
+    reportedReviewCount: integer("reported_review_count"),
+    reportedItemsCount: integer("reported_items_count"),
+    ratingValue: real("rating_value"),
+    ratingMax: real("rating_max"),
+    ratingType: text("rating_type"),
+    rowCount: integer("row_count").notNull(),
+  },
+);
+export const businessReviewRows = sqliteTable(
+  "business_review_rows",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => businessReviewSnapshots.taskId, {
+        onDelete: "cascade",
+      }),
+    ordinal: integer("ordinal").notNull(),
+    reviewId: text("review_id"),
+    rank: real("rank"),
+    author: text("author"),
+    text: text("text"),
+    originalText: text("original_text"),
+    language: text("language"),
+    ratingValue: real("rating_value"),
+    ratingMax: real("rating_max"),
+    ratingType: text("rating_type"),
+    timestamp: text("timestamp"),
+    timeAgo: text("time_ago"),
+    sourceTitle: text("source_title"),
+    sourceDomain: text("source_domain"),
+    reviewUrl: text("review_url"),
+    ownerAnswer: text("owner_answer"),
+    originalOwnerAnswer: text("original_owner_answer"),
+    ownerTimestamp: text("owner_timestamp"),
+    ownerTimeAgo: text("owner_time_ago"),
+    replyState: text("reply_state", {
+      enum: ["present", "absent", "unknown"],
+    }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("business_review_rows_order_idx").on(
+      table.taskId,
+      table.ordinal,
+    ),
   ],
 );
