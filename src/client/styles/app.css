@@ -25,10 +25,10 @@
   default: true;
   prefersdark: false;
   color-scheme: light;
-  --color-base-100: oklch(100% 0 0);
-  --color-base-200: oklch(97% 0 0);
-  --color-base-300: oklch(92% 0 0);
-  --color-base-content: oklch(20% 0 0);
+  --color-base-100: #ffffff;
+  --color-base-200: #f1f5f8;
+  --color-base-300: #d8e2e8;
+  --color-base-content: #08252f;
   --color-primary: #126782;
   --color-primary-content: oklch(100% 0 0);
   --color-secondary: #ef7625;
@@ -60,10 +60,10 @@
   name: "openseo-dark";
   prefersdark: true;
   color-scheme: dark;
-  --color-base-100: oklch(18% 0 0);
-  --color-base-200: oklch(12% 0 0);
-  --color-base-300: oklch(27% 0 0);
-  --color-base-content: oklch(92% 0 0);
+  --color-base-100: #162b38;
+  --color-base-200: #101f29;
+  --color-base-300: #364c5b;
+  --color-base-content: #e5eef3;
   --color-primary: #8bd4ef;
   --color-primary-content: #08252f;
   --color-secondary: #ef7625;
@@ -93,6 +93,7 @@
 html,
 body {
   @apply m-0 bg-base-200;
+  font-family: "Helvetica Neue", Arial, ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   height: 100%;
