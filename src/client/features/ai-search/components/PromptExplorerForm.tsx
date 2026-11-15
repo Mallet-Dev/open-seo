@@ -87,7 +87,7 @@ export function PromptExplorerForm({
             autoFocus
           />
           <div className="flex items-center justify-between text-xs text-base-content/60">
-            <span>What your customers might ask AI.</span>
+            <span />
             <span
               className={`tabular-nums ${promptOverLimit ? "font-medium text-error" : ""}`}
             >
@@ -113,9 +113,6 @@ export function PromptExplorerForm({
               autoComplete="off"
               spellCheck={false}
             />
-            <p className="text-xs text-base-content/60">
-              We&apos;ll flag whether each model mentions this brand.
-            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -151,9 +148,7 @@ export function PromptExplorerForm({
                 checked={form.webSearch}
                 onChange={(event) => onWebSearchChange(event.target.checked)}
               />
-              <span className="text-sm">
-                Allow web search (more current answers)
-              </span>
+              <span className="text-sm">Allow web search</span>
             </label>
             <select
               id="prompt-explorer-country"

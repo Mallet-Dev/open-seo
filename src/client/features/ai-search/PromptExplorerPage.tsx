@@ -113,6 +113,8 @@ function PromptExplorerPageInner({
       hasActivePrompt && urlState.models.length > 0 && !planGate.isFreePlan,
     staleTime: 5 * 60 * 1000,
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   // Sync form to URL state — covers initial mount, browser back/forward, and
@@ -196,15 +198,11 @@ function PromptExplorerPageInner({
   };
 
   return (
-    <div className="px-4 py-4 pb-24 overflow-auto md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Prompt Explorer</h1>
-          <p className="text-sm text-base-content/70">
-            Ask any prompt across ChatGPT, Claude, Gemini, and Perplexity
-            side-by-side.
-          </p>
-        </div>
+    <div className="search-workspace ai-workspace">
+      <div className="space-y-6">
+        <header className="search-workspace-header">
+          <h1>Prompt Explorer</h1>
+        </header>
 
         {planGate.isFreePlan ? (
           <AiSearchPaidPlanGate
