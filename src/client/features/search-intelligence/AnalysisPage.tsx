@@ -64,7 +64,6 @@ export function AnalysisPage({
     <main className="search-workspace">
       <header className="search-workspace-header">
         <div>
-          <span className="maps-eyebrow">First-party search / Analytics</span>
           <h1>Performance evidence</h1>
         </div>
         <Link

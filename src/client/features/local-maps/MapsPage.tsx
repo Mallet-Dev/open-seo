@@ -106,7 +106,6 @@ export function MapsPage({ projectId }: { projectId: string }) {
     <main className="search-workspace">
       <header className="search-workspace-header">
         <div>
-          <span className="maps-eyebrow">Local search / Maps</span>
           <h1>Maps visibility</h1>
         </div>
         <span className="maps-example-label">

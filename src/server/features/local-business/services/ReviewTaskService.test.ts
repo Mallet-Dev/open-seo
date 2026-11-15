@@ -1,88 +1,23 @@
+import {
+  state,
+  scope,
+  billing,
+  request,
+  id,
+  clients,
+  call,
+  reopen,
+  start,
+} from "./ReviewTaskService.test-fixture";
+import { expect, it, vi } from "vitest";
 import { ReviewSnapshotService as snapshots } from "./ReviewSnapshotService";
 import { normalizeReviewEvidence } from "./normalizeReviewEvidence";
 import { reviewTaskRequestSchema } from "@/shared/local-reviews";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createClient } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import * as schema from "@/db/local-reviews.schema";
 import { ReviewTaskService as service } from "./ReviewTaskService";
 import { ReviewTaskRepository as repository } from "../repositories/ReviewTaskRepository";
 
-const state = await vi.hoisted(async () => {
-  const { AsyncLocalStorage } = await import("node:async_hooks");
-  return {
-    store: new AsyncLocalStorage<unknown>(),
-    submit: vi.fn(),
-    collect: vi.fn(),
-  };
-});
-vi.mock("@/db", () => ({
-  get db() {
-    return state.store.getStore();
-  },
-}));
-vi.mock("@/db/schema", async () => import("@/db/local-reviews.schema"));
-vi.mock("@/db/d1/client", () => ({
-  get d1Db() {
-    return state.store.getStore();
-  },
-}));
-vi.mock("@/db/pg/client", () => ({ pgDb: {} }));
-vi.mock("@/db/provider", () => ({ getDatabaseProvider: () => "d1" }));
-vi.mock("./BusinessReviewsService", () => ({
-  BusinessReviewsService: { submit: state.submit, collect: state.collect },
-}));
-const scope = { projectId: "p1", organizationId: "o1" };
-const billing = { ...scope, userId: "u1", userEmail: "fixture@example.test" };
-const request = {
-  business: { kind: "cid", value: "invented-business" },
-  locationCode: 2124,
-  languageCode: "en",
-};
-const id = "11000000-0000-4000-8000-000000000001";
-let directory: string;
-let clients: ReturnType<typeof createClient>[];
-let databases: ReturnType<typeof drizzle>[];
-const call = <T>(fn: () => Promise<T>, index = 0) =>
-  state.store.run(databases[index], fn);
-function reopen() {
-  clients = [0, 1].map(() =>
-    createClient({ url: `file:${join(directory, "tasks.db")}` }),
-  );
-  databases = clients.map((client) => drizzle(client, { schema }));
-}
-beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), "openseo-review-admission-"));
-  reopen();
-  await clients[0].executeMultiple(
-    "CREATE TABLE organization(id text primary key); CREATE TABLE projects(id text primary key); INSERT INTO organization VALUES ('o1'),('o2'); INSERT INTO projects VALUES ('p1'),('p2');",
-  );
-  await clients[0].executeMultiple(
-    readFileSync("drizzle/0046_business_review_tasks.sql", "utf8"),
-  );
-  await clients[0].executeMultiple(
-    readFileSync("drizzle/0047_business_review_snapshots.sql", "utf8"),
-  );
-  state.submit.mockReset().mockResolvedValue("google:task-1");
-  state.collect.mockReset().mockResolvedValue({
-    outcome: { status: "completed", result: { items: [] } },
-  });
-  await call(() => service.prepare(scope, id, request));
-});
-afterEach(() => {
-  clients.forEach((client) => client.close());
-  rmSync(directory, { recursive: true, force: true });
-  vi.restoreAllMocks();
-});
-
 it("admits exactly one post across independent clients and persists the handle before collection", async () => {
-  await Promise.all([
-    call(() => service.start(scope, id, billing), 0),
-    call(() => service.start(scope, id, billing), 1),
-  ]);
+  await Promise.all([call(() => start(id), 0), call(() => start(id), 1)]);
   expect(state.submit).toHaveBeenCalledTimes(1);
   expect(state.submit).toHaveBeenCalledWith(
     {
@@ -101,7 +36,7 @@ it("admits exactly one post across independent clients and persists the handle b
   expect((await call(() => service.read(scope, id))).providerTaskId).toBe(
     "google:task-1",
   );
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   await call(() => service.collect(scope, id, billing));
   expect(state.submit).toHaveBeenCalledTimes(1);
   expect(state.collect).toHaveBeenCalledWith(
@@ -128,9 +63,9 @@ it("keeps immutable request and handle bindings with project and organisation is
     ).rejects.toMatchObject({ code: "CONFLICT" });
   }
   await expect(
-    call(() => service.start(scope, id, { ...billing, organizationId: "o2" })),
+    call(() => start(id, { ...billing, organizationId: "o2" })),
   ).rejects.toMatchObject({ code: "FORBIDDEN" });
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   await call(() => repository.attach(scope, id, "google:task-1"));
   await expect(
     call(() => repository.attach(scope, id, "google:other")),
@@ -139,7 +74,7 @@ it("keeps immutable request and handle bindings with project and organisation is
 });
 it("retains unknown and interrupted claims across restart without reposting", async () => {
   state.submit.mockRejectedValueOnce(new Error("response lost"));
-  const failed = await call(() => service.start(scope, id, billing));
+  const failed = await call(() => start(id));
   expect(failed.recovery).toMatchObject({
     id,
     state: "unknown",
@@ -151,7 +86,7 @@ it("retains unknown and interrupted claims across restart without reposting", as
   clients.forEach((client) => client.close());
   reopen();
   for (const taskId of [id, interruptedId]) {
-    await call(() => service.start(scope, taskId, billing));
+    await call(() => start(taskId));
     await expect(
       call(() => service.collect(scope, taskId, billing)),
     ).rejects.toMatchObject({ code: "CONFLICT" });
@@ -166,14 +101,14 @@ it("returns the known handle with its scoped UUID when attachment fails and neve
   vi.spyOn(repository, "attach").mockRejectedValueOnce(
     new Error("storage unavailable"),
   );
-  const result = await call(() => service.start(scope, id, billing));
+  const result = await call(() => start(id));
   expect(result.recovery).toEqual({
     ...scope,
     id,
     providerTaskId: "google:task-1",
     state: "unknown",
   });
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   expect(state.submit).toHaveBeenCalledTimes(1);
 });
 it("canonicalizes extended sorting and rejects invalid requests before submission", async () => {
@@ -211,7 +146,7 @@ it("canonicalizes extended sorting and rejects invalid requests before submissio
 });
 
 it("reopens an ordered snapshot without recollecting and scopes all saved evidence", async () => {
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   state.collect.mockResolvedValueOnce({
     outcome: {
       status: "completed",
@@ -252,7 +187,7 @@ it("reopens an ordered snapshot without recollecting and scopes all saved eviden
   }
 });
 it("atomically rolls back a rejected review row and preserves the first complete publication", async () => {
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   const evidence = normalizeReviewEvidence(
     { items: [{ review_text: "First" }, { review_text: "Second" }] },
     reviewTaskRequestSchema.parse(request),
@@ -289,7 +224,7 @@ it("atomically rolls back a rejected review row and preserves the first complete
   expect((await call(() => snapshots.read(scope, id)))?.rows).toHaveLength(2);
 });
 it("keeps pending and malformed collections unpublished, and saves an explicit empty result", async () => {
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   state.collect.mockResolvedValueOnce({
     outcome: { status: "pending", result: null },
   });
@@ -318,7 +253,7 @@ it("keeps pending and malformed collections unpublished, and saves an explicit e
 });
 
 it("rejects altered and incomplete stored evidence instead of presenting it as a complete snapshot", async () => {
-  await call(() => service.start(scope, id, billing));
+  await call(() => start(id));
   state.collect.mockResolvedValueOnce({
     outcome: {
       status: "completed",
@@ -335,4 +270,102 @@ it("rejects altered and incomplete stored evidence instead of presenting it as a
     "incomplete",
   );
   expect(state.collect).toHaveBeenCalledTimes(1);
+});
+
+it("rejects absent, stale, wrong-request and wrong-mode cost approval before posting", async () => {
+  const quote = await call(() => service.quote(scope, id));
+  for (const approval of [
+    undefined,
+    { ...quote, pricingVersion: "old" },
+    { ...quote, requestId: crypto.randomUUID() },
+    { ...quote, estimatedChargeUsd: 0 },
+    { ...quote, mode: "hosted" },
+  ])
+    await expect(
+      call(() => service.start(scope, id, billing, approval)),
+    ).rejects.toThrow();
+  expect(state.submit).not.toHaveBeenCalled();
+  expect((await call(() => service.read(scope, id))).state).toBe("prepared");
+});
+it("records the winning hosted approval using existing markup and credit rounding", async () => {
+  state.hosted = true;
+  const quote = await call(() => service.quote(scope, id));
+  expect(quote).toMatchObject({
+    mode: "hosted",
+    currency: "USD",
+    providerEstimateUsd: 0.003,
+    estimatedChargeUsd: 0.00384,
+    estimatedCredits: 4,
+  });
+  await call(() => service.start(scope, id, billing, quote));
+  const saved = await call(() => service.read(scope, id));
+  expect(saved).toMatchObject({
+    approvedByUserId: billing.userId,
+    pricingVersion: quote.pricingVersion,
+    approvalMode: "hosted",
+    approvedEstimateUsd: 0.00384,
+    approvedEstimateCredits: 4,
+  });
+  expect(saved.approvedAt).not.toBeNull();
+});
+it("holds only new extended submission quotes and keeps saved/queued work independent", async () => {
+  const taskId = crypto.randomUUID();
+  await call(() =>
+    service.prepare(scope, taskId, { ...request, includeOtherSources: true }),
+  );
+  await expect(call(() => service.quote(scope, taskId))).rejects.toThrow(
+    "pricing is not verified",
+  );
+  await call(() => repository.claim(scope, taskId));
+  await call(() => repository.attach(scope, taskId, "extended:existing-task"));
+  expect(
+    (await call(() => service.collect(scope, taskId, billing))).status,
+  ).toBe("completed");
+  expect(state.collect).toHaveBeenCalledWith(
+    { mode: "resume", taskId: "extended:existing-task" },
+    billing,
+  );
+  expect(state.submit).not.toHaveBeenCalled();
+});
+
+it("quotes ten-review boundaries and hosted rounding without treating self-hosted collection as free", async () => {
+  for (const [depth, expected] of [
+    [10, 0.0015],
+    [11, 0.003],
+    [200, 0.03],
+  ]) {
+    const taskId = crypto.randomUUID();
+    await call(() => service.prepare(scope, taskId, { ...request, depth }));
+    expect(await call(() => service.quote(scope, taskId))).toMatchObject({
+      providerEstimateUsd: expected,
+      estimatedChargeUsd: expected,
+      estimatedCredits: null,
+      mode: "self_hosted",
+    });
+    if (depth === 10) {
+      state.hosted = true;
+      expect(await call(() => service.quote(scope, taskId))).toMatchObject({
+        estimatedChargeUsd: 0.00192,
+        estimatedCredits: 2,
+      });
+      state.hosted = false;
+    }
+  }
+  expect(state.submit).not.toHaveBeenCalled();
+});
+
+it("lists only the scoped requests and derives saved status from the snapshot", async () => {
+  expect(await call(() => service.list(scope))).toEqual([
+    expect.objectContaining({ id, hasSnapshot: false }),
+  ]);
+  await call(() => start(id));
+  await call(() => service.collect(scope, id, billing));
+  expect(await call(() => service.list(scope))).toEqual([
+    expect.objectContaining({ id, hasSnapshot: true }),
+  ]);
+  for (const other of [
+    { ...scope, projectId: "p2" },
+    { ...scope, organizationId: "o2" },
+  ])
+    expect(await call(() => service.list(other))).toEqual([]);
 });

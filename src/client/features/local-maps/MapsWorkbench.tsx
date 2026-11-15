@@ -1,3 +1,6 @@
+import { mapsBusinesses } from "./mapsBusinesses";
+import { MapsBusinessComparison } from "./MapsBusinessComparison";
+import { pointLabel } from "./mapsPointLabel";
 import { useRef, useState } from "react";
 import { Check, Compass, MapPin, Minus, X } from "lucide-react";
 import {
@@ -8,18 +11,6 @@ import {
   type MapsRun,
 } from "@/shared/local-maps";
 
-function pointLabel(run: MapsRun, index: number, business: MapsBusiness) {
-  const point = run.points[index];
-  const rank = mapsPointRank(point, business);
-  if (rank !== null) return `Rank ${rank}`;
-  if (point.status === "success") return "Not found in returned results";
-  return {
-    unobserved: "Not observed",
-    failed: "Search failed",
-    excluded: "Excluded",
-    pending: "Pending",
-  }[point.status];
-}
 export function MapsWorkbench({
   run,
   previous,
@@ -32,35 +23,16 @@ export function MapsWorkbench({
   business: MapsBusiness;
 }) {
   const [selected, setSelected] = useState(12 < run.points.length ? 12 : 0);
-  const [view, setView] = useState<MapsBusiness>(business);
-  const [viewName, setViewName] = useState(name);
+  const [selection, setView] = useState<MapsBusiness>(business);
+  const [selectionName, setViewName] = useState(name);
   const pointButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const active = Math.min(selected, run.points.length - 1);
+  const { businesses, trackedAliases } = mapsBusinesses(run, business, name);
+  const isTracked = trackedAliases.has(`${selection.kind}:${selection.value}`);
+  const view = isTracked ? business : selection;
+  const viewName = isTracked ? name : selectionName;
   const summary = mapsRunSummary(run, view);
   const comparison = previous ? compareMapsRuns(previous, run, view) : null;
-  const businesses = new Map<
-    string,
-    { name: string; identity: MapsBusiness }
-  >();
-  businesses.set(`${business.kind}:${business.value}`, {
-    name,
-    identity: business,
-  });
-  for (const point of run.points) {
-    if (point.status !== "success") continue;
-    for (const result of point.results) {
-      const identity: MapsBusiness | null = result.cid
-        ? { kind: "cid", value: result.cid }
-        : result.placeId
-          ? { kind: "placeId", value: result.placeId }
-          : null;
-      if (identity)
-        businesses.set(`${identity.kind}:${identity.value}`, {
-          name: result.title,
-          identity,
-        });
-    }
-  }
   if (!businesses.has(`${view.kind}:${view.value}`))
     businesses.set(`${view.kind}:${view.value}`, {
       name: `${viewName} (not returned)`,
@@ -118,6 +90,13 @@ export function MapsWorkbench({
           <p>{summary.sparse} sparse responses</p>
         </div>
       </div>
+      <MapsBusinessComparison
+        run={run}
+        business={business}
+        name={name}
+        competitor={view}
+        competitorName={viewName}
+      />
       <div className="maps-layout">
         <div className="maps-geography">
           <header className="maps-map-heading">

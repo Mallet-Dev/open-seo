@@ -337,6 +337,13 @@
       "when": 1794751062930,
       "tag": "0047_business_review_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1794752100614,
+      "tag": "0048_business_review_approval",
+      "breakpoints": true
     }
   ]
 }

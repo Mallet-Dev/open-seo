@@ -1,3 +1,8 @@
+import {
+  applyBillingMarkupUsd,
+  AUTUMN_SEO_DATA_CREDITS_PER_USD,
+  roundUsdForBilling,
+} from "./billing";
 import { z } from "zod";
 import { isSupportedLanguageCode } from "./keyword-locations";
 import { mapsBusinessSchema } from "./local-maps";
@@ -83,3 +88,41 @@ export const reviewEvidenceSchema = z
     { message: "An empty result cannot contain review rows" },
   );
 export type ReviewEvidence = z.infer<typeof reviewEvidenceSchema>;
+
+export const REVIEW_PRICING_VERSION = "google-reviews-priority-2026-11-15";
+export const reviewCostQuoteSchema = z
+  .object({
+    requestId: z.uuid(),
+    pricingVersion: z.string(),
+    mode: z.enum(["hosted", "self_hosted"]),
+    currency: z.literal("USD"),
+    providerEstimateUsd: z.number().finite().nonnegative(),
+    estimatedChargeUsd: z.number().finite().nonnegative(),
+    estimatedCredits: z.number().int().nonnegative().nullable(),
+  })
+  .strict();
+export type ReviewCostQuote = z.infer<typeof reviewCostQuoteSchema>;
+export function estimateReviewCollection(
+  request: ReviewTaskRequest,
+  hosted: boolean,
+) {
+  if (request.includeOtherSources) return null;
+  // Official priority rate per ten returned reviews; requested depth is an estimate, not a provider cap.
+  // https://dataforseo.com/pricing/business-data/google-reviews-api
+  const providerEstimateUsd = roundUsdForBilling(
+    Math.ceil(request.depth / 10) * 0.0015,
+  );
+  const estimatedChargeUsd = hosted
+    ? applyBillingMarkupUsd(providerEstimateUsd)
+    : providerEstimateUsd;
+  return {
+    pricingVersion: REVIEW_PRICING_VERSION,
+    mode: hosted ? ("hosted" as const) : ("self_hosted" as const),
+    currency: "USD" as const,
+    providerEstimateUsd,
+    estimatedChargeUsd,
+    estimatedCredits: hosted
+      ? Math.ceil(estimatedChargeUsd * AUTUMN_SEO_DATA_CREDITS_PER_USD)
+      : null,
+  };
+}

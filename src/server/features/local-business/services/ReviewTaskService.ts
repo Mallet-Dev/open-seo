@@ -1,8 +1,11 @@
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { ReviewSnapshotService } from "./ReviewSnapshotService";
 import { normalizeReviewEvidence } from "./normalizeReviewEvidence";
 import { z } from "zod";
 import {
   reviewTaskRequestSchema,
+  estimateReviewCollection,
+  reviewCostQuoteSchema,
   type ReviewTaskRequest,
 } from "@/shared/local-reviews";
 import {
@@ -45,6 +48,7 @@ async function start(
   scope: ReviewTaskScope,
   id: string,
   billing: BillingCustomerContext,
+  approval: unknown,
 ) {
   const task = await read(scope, id);
   if (
@@ -53,7 +57,20 @@ async function start(
   )
     throw new AppError("FORBIDDEN");
   const request = requestFrom(task);
-  if (!(await repository.claim(scope, id)))
+  if (task.state !== "prepared") return { task, recovery: null };
+  const approved = reviewCostQuoteSchema.parse(approval);
+  const current = await quote(scope, id);
+  if (JSON.stringify(approved) !== JSON.stringify(current))
+    throw new AppError(
+      "CONFLICT",
+      "The review estimate changed. Refresh and approve the current estimate",
+    );
+  if (
+    !(await repository.claim(scope, id, {
+      userId: billing.userId,
+      quote: approved,
+    }))
+  )
     return { task: await read(scope, id), recovery: null };
   let providerTaskId: string | null = null;
   try {
@@ -129,4 +146,24 @@ async function collect(
     throw error;
   }
 }
-export const ReviewTaskService = { prepare, read, start, collect };
+async function quote(scope: ReviewTaskScope, id: string) {
+  const task = await read(scope, id);
+  const estimate = estimateReviewCollection(
+    requestFrom(task),
+    await isHostedServerAuthMode(),
+  );
+  if (!estimate)
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Extended-review pricing is not verified. Saved reports and queued collection remain available",
+    );
+  return reviewCostQuoteSchema.parse({ requestId: id, ...estimate });
+}
+export const ReviewTaskService = {
+  prepare,
+  read,
+  start,
+  collect,
+  quote,
+  list: repository.list,
+};

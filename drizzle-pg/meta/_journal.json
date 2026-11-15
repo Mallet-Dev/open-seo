@@ -183,6 +183,13 @@
       "when": 1794751063297,
       "tag": "0025_business_review_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794752101008,
+      "tag": "0026_business_review_approval",
+      "breakpoints": true
     }
   ]
 }

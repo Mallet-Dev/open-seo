@@ -1,7 +1,13 @@
-import { and, eq, or, isNull } from "drizzle-orm";
+import { and, eq, or, isNull, desc, getTableColumns } from "drizzle-orm";
 import { db } from "@/db";
-import { businessReviewTasks as tasks } from "@/db/schema";
-import type { ReviewTaskRequest } from "@/shared/local-reviews";
+import {
+  businessReviewTasks as tasks,
+  businessReviewSnapshots as snapshots,
+} from "@/db/schema";
+import type {
+  ReviewTaskRequest,
+  ReviewCostQuote,
+} from "@/shared/local-reviews";
 import { AppError } from "@/server/lib/errors";
 
 export type ReviewTaskScope = { projectId: string; organizationId: string };
@@ -40,10 +46,27 @@ async function prepare(
     })
     .onConflictDoNothing();
 }
-async function claim(scope: ReviewTaskScope, id: string) {
+async function claim(
+  scope: ReviewTaskScope,
+  id: string,
+  approval?: { userId: string; quote: ReviewCostQuote },
+) {
   const changed = await db
     .update(tasks)
-    .set({ state: "submitting", updatedAt: new Date().toISOString() })
+    .set({
+      state: "submitting",
+      updatedAt: new Date().toISOString(),
+      ...(approval
+        ? {
+            approvedByUserId: approval.userId,
+            approvedAt: new Date().toISOString(),
+            pricingVersion: approval.quote.pricingVersion,
+            approvalMode: approval.quote.mode,
+            approvedEstimateUsd: approval.quote.estimatedChargeUsd,
+            approvedEstimateCredits: approval.quote.estimatedCredits,
+          }
+        : {}),
+    })
     .where(and(scoped(scope, id), eq(tasks.state, "prepared")))
     .returning({ id: tasks.id });
   return changed.length === 1;
@@ -77,4 +100,29 @@ async function unknown(scope: ReviewTaskScope, id: string) {
     .set({ state: "unknown", updatedAt: new Date().toISOString() })
     .where(and(scoped(scope, id), eq(tasks.state, "submitting")));
 }
-export const ReviewTaskRepository = { read, prepare, claim, attach, unknown };
+async function list(scope: ReviewTaskScope) {
+  const saved = await db
+    .select({ ...getTableColumns(tasks), snapshotId: snapshots.taskId })
+    .from(tasks)
+    .leftJoin(snapshots, eq(snapshots.taskId, tasks.id))
+    .where(
+      and(
+        eq(tasks.projectId, scope.projectId),
+        eq(tasks.organizationId, scope.organizationId),
+      ),
+    )
+    .orderBy(desc(tasks.createdAt), desc(tasks.id));
+  return saved.map(({ snapshotId, ...task }) => ({
+    ...task,
+    hasSnapshot: snapshotId !== null,
+  }));
+}
+
+export const ReviewTaskRepository = {
+  read,
+  prepare,
+  claim,
+  attach,
+  unknown,
+  list,
+};

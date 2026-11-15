@@ -29,11 +29,11 @@
   --color-base-200: oklch(97% 0 0);
   --color-base-300: oklch(92% 0 0);
   --color-base-content: oklch(20% 0 0);
-  --color-primary: oklch(50% 0.12 262);
+  --color-primary: #126782;
   --color-primary-content: oklch(100% 0 0);
-  --color-secondary: oklch(55% 0.15 145);
-  --color-secondary-content: oklch(100% 0 0);
-  --color-accent: oklch(50% 0.12 262);
+  --color-secondary: #ef7625;
+  --color-secondary-content: #08252f;
+  --color-accent: #008bb3;
   --color-accent-content: oklch(100% 0 0);
   --color-neutral: oklch(25% 0 0);
   --color-neutral-content: oklch(100% 0 0);
@@ -64,11 +64,11 @@
   --color-base-200: oklch(12% 0 0);
   --color-base-300: oklch(27% 0 0);
   --color-base-content: oklch(92% 0 0);
-  --color-primary: oklch(66% 0.12 262);
-  --color-primary-content: oklch(100% 0 0);
-  --color-secondary: oklch(60% 0.15 145);
-  --color-secondary-content: oklch(100% 0 0);
-  --color-accent: oklch(66% 0.12 262);
+  --color-primary: #8bd4ef;
+  --color-primary-content: #08252f;
+  --color-secondary: #ef7625;
+  --color-secondary-content: #08252f;
+  --color-accent: #8bd4ef;
   --color-accent-content: oklch(100% 0 0);
   --color-neutral: oklch(85% 0 0);
   --color-neutral-content: oklch(20% 0 0);
@@ -369,4 +369,41 @@ html[data-theme="openseo-dark"] .alert-success {
 
 html[data-theme="openseo-dark"] .alert-error {
   @apply border-error/60 bg-error/20;
+}
+
+.workspace-sidebar {
+  background: var(--color-base-100);
+  border-right: 1px solid var(--color-base-300);
+}
+.workspace-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.025em;
+}
+.workspace-brand-mark {
+  display: grid;
+  grid-template-columns: repeat(2, 7px);
+  grid-template-rows: repeat(2, 7px);
+  gap: 2px;
+  transform: rotate(-8deg);
+}
+.workspace-brand-mark span {
+  background: #008bb3;
+  border-radius: 1px;
+}
+.workspace-brand-mark span:last-child {
+  background: #ef7625;
+}
+.workspace-nav-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+.workspace-nav-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+::selection {
+  background: #bce5f4;
+  color: #08252f;
 }
