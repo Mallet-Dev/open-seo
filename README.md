@@ -7,7 +7,7 @@ OpenSEO is a self-hosted search workbench. This fork extends [OpenSEO by every-a
 Install Docker with Compose 2.24 or newer, then build the checkout:
 
 ```sh
-git clone https://github.com/Mallet-Dev/open-seo.git
+git clone --branch workbench https://github.com/Mallet-Dev/open-seo.git
 cd open-seo
 docker compose up -d --build --wait
 ```

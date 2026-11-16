@@ -5,7 +5,7 @@ Docker Compose builds this fork from the checkout and stores its local D1, KV an
 ## Start
 
 ```sh
-git clone https://github.com/Mallet-Dev/open-seo.git
+git clone --branch workbench https://github.com/Mallet-Dev/open-seo.git
 cd open-seo
 docker compose config --quiet
 docker compose up -d --build --wait
@@ -35,7 +35,8 @@ Run the commands from the same checkout with the same Compose project name. Stor
 docker compose stop open-seo
 sh scripts/selfhost-state.sh backup ../open-seo-before-update.tar.gz
 git rev-parse HEAD
-git pull --ff-only
+git switch workbench
+git pull --ff-only origin workbench
 docker compose up -d --build --wait
 ```
 

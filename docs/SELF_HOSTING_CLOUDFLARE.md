@@ -18,7 +18,7 @@ Related guides:
 Clone this fork, or create your own fork of it and use that clone URL. Run deployment commands only against the Cloudflare account and domain you intend to administer.
 
 ```sh
-git clone https://github.com/Mallet-Dev/open-seo.git
+git clone --branch workbench https://github.com/Mallet-Dev/open-seo.git
 cd open-seo
 corepack enable
 pnpm install --frozen-lockfile
@@ -62,7 +62,8 @@ If it doesn't, see Troubleshooting below.
 ## Updating to the latest OpenSEO version
 
 ```bash
-git pull --ff-only
+git switch workbench
+git pull --ff-only origin workbench
 pnpm install --frozen-lockfile
 pnpm deploy:selfhost --yes
 ```
