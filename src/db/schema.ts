@@ -126,4 +126,9 @@ export const {
   mapsResults,
   mapsScanRequests,
   mapsScanPoints,
+  mapsSubmissionReceipts,
+  mapsSubmissionCandidates,
+  mapsPointObservations,
+  mapsObservationRows,
+  mapsObservationItemTypes,
 } = schema;

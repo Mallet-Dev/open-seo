@@ -164,3 +164,104 @@ export const mapsScanPoints = sqliteTable(
     uniqueIndex("maps_scan_points_claim_idx").on(table.claimId),
   ],
 );
+
+export const mapsSubmissionReceipts = sqliteTable(
+  "maps_submission_receipts",
+  {
+    pointId: text("point_id")
+      .primaryKey()
+      .references(() => mapsScanPoints.id, { onDelete: "cascade" }),
+    claimId: text("claim_id").notNull(),
+    requestHash: text("request_hash").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    billingState: text("billing_state", {
+      enum: ["confirmed", "uncertain"],
+    }).notNull(),
+    hasReceipt: integer("has_receipt").notNull(),
+    candidateTaskId: text("candidate_task_id"),
+    trustedTaskId: text("trusted_task_id"),
+    requestTag: text("request_tag").notNull(),
+    providerTag: text("provider_tag"),
+    providerStatus: integer("provider_status"),
+    providerCostUsd: real("provider_cost_usd"),
+    identityVerified: integer("identity_verified").notNull(),
+    returnedTaskCount: integer("returned_task_count").notNull(),
+    candidateCount: integer("candidate_count").notNull(),
+    recordedAt: text("recorded_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("maps_submission_receipts_task_idx").on(table.trustedTaskId),
+  ],
+);
+export const mapsSubmissionCandidates = sqliteTable(
+  "maps_submission_candidates",
+  {
+    id: text("id").primaryKey(),
+    pointId: text("point_id")
+      .notNull()
+      .references(() => mapsSubmissionReceipts.pointId, {
+        onDelete: "cascade",
+      }),
+    ordinal: integer("ordinal").notNull(),
+    taskId: text("task_id").notNull(),
+  },
+  (table) => [
+    uniqueIndex("maps_submission_candidates_order_idx").on(
+      table.pointId,
+      table.ordinal,
+    ),
+  ],
+);
+export const mapsPointObservations = sqliteTable("maps_point_observations", {
+  pointId: text("point_id")
+    .primaryKey()
+    .references(() => mapsSubmissionReceipts.pointId, { onDelete: "cascade" }),
+  taskId: text("task_id").notNull(),
+  payloadHash: text("payload_hash").notNull(),
+  receivedAt: text("received_at").notNull(),
+  providerObservedAt: text("provider_observed_at"),
+  resultKind: text("result_kind", { enum: ["empty", "sample"] }).notNull(),
+  itemsCount: integer("items_count").notNull(),
+  nonBusinessItemsCount: integer("non_business_items_count").notNull(),
+  rowCount: integer("row_count").notNull(),
+  itemTypeCount: integer("item_type_count").notNull(),
+});
+export const mapsObservationRows = sqliteTable(
+  "maps_observation_rows",
+  {
+    id: text("id").primaryKey(),
+    pointId: text("point_id")
+      .notNull()
+      .references(() => mapsPointObservations.pointId, { onDelete: "cascade" }),
+    ordinal: integer("ordinal").notNull(),
+    title: text("title"),
+    cid: text("cid"),
+    placeId: text("place_id"),
+    rank: integer("rank").notNull(),
+    rankAbsolute: integer("rank_absolute"),
+    rankGroup: integer("rank_group"),
+  },
+  (table) => [
+    uniqueIndex("maps_observation_rows_order_idx").on(
+      table.pointId,
+      table.ordinal,
+    ),
+  ],
+);
+export const mapsObservationItemTypes = sqliteTable(
+  "maps_observation_item_types",
+  {
+    id: text("id").primaryKey(),
+    pointId: text("point_id")
+      .notNull()
+      .references(() => mapsPointObservations.pointId, { onDelete: "cascade" }),
+    ordinal: integer("ordinal").notNull(),
+    type: text("type").notNull(),
+  },
+  (table) => [
+    uniqueIndex("maps_observation_item_types_order_idx").on(
+      table.pointId,
+      table.ordinal,
+    ),
+  ],
+);

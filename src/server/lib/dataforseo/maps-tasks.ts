@@ -13,11 +13,10 @@ import { AppError } from "@/server/lib/errors";
 import {
   mapsPointTaskSchema,
   type MapsPointTask,
+  mapsProviderTaskIdSchema as taskIdSchema,
+  type MapsPostReceipt,
 } from "@/shared/maps-collection";
 
-const taskIdSchema = z
-  .string()
-  .regex(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i);
 const taskSchema = z
   .object({
     id: taskIdSchema,
@@ -36,16 +35,7 @@ const envelopeSchema = z
     tasks: z.array(taskSchema).length(1),
   })
   .passthrough();
-export type MapsPostReceipt = {
-  taskId: string | null;
-  requestTag: string;
-  providerTag: string | null;
-  providerStatus: number | null;
-  providerCostUsd: number | null;
-  identityVerified: boolean;
-  returnedTaskIds: string[];
-  returnedTaskCount: number;
-};
+export type { MapsPostReceipt } from "@/shared/maps-collection";
 export type PostedMapsTask = {
   taskId: string;
   tag: string;

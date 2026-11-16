@@ -148,7 +148,10 @@ async function quoteFor(saved: Awaited<ReturnType<typeof read>>) {
 async function quote(scope: MapsScope, id: string) {
   return quoteFor(await read(scope, id));
 }
-function requireBilling(scope: MapsScope, billing: BillingCustomerContext) {
+export function requireMapsBilling(
+  scope: MapsScope,
+  billing: BillingCustomerContext,
+) {
   if (
     billing.projectId !== scope.projectId ||
     billing.organizationId !== scope.organizationId
@@ -172,7 +175,7 @@ async function approve(
   billing: BillingCustomerContext,
   rawApproval: unknown,
 ) {
-  requireBilling(scope, billing);
+  requireMapsBilling(scope, billing);
   const saved = await read(scope, id);
   const current = await quoteFor(saved);
   if (
@@ -199,7 +202,7 @@ async function claim(
   ordinal: number,
   billing: BillingCustomerContext,
 ) {
-  requireBilling(scope, billing);
+  requireMapsBilling(scope, billing);
   z.number().int().nonnegative().parse(ordinal);
   const saved = await read(scope, id);
   const current = await quoteFor(saved);

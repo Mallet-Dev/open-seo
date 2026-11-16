@@ -177,3 +177,82 @@ export const mapsCostQuoteSchema = z
   })
   .strict();
 export type MapsCostQuote = z.infer<typeof mapsCostQuoteSchema>;
+
+export const mapsProviderTaskIdSchema = z
+  .string()
+  .regex(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i);
+export const mapsPostReceiptSchema = z
+  .object({
+    taskId: mapsProviderTaskIdSchema.nullable(),
+    requestTag: z.string().min(1),
+    providerTag: z.string().nullable(),
+    providerStatus: z.number().int().nullable(),
+    providerCostUsd: z.number().finite().nullable(),
+    identityVerified: z.boolean(),
+    returnedTaskIds: z.array(mapsProviderTaskIdSchema),
+    returnedTaskCount: z.number().int().nonnegative(),
+  })
+  .strict()
+  .superRefine((v, ctx) => {
+    if (
+      v.returnedTaskIds.length > v.returnedTaskCount ||
+      (v.identityVerified &&
+        (!v.taskId ||
+          v.returnedTaskCount !== 1 ||
+          v.returnedTaskIds.length !== 1 ||
+          v.returnedTaskIds[0] !== v.taskId ||
+          v.providerTag !== v.requestTag ||
+          v.providerStatus !== 20100 ||
+          v.providerCostUsd === null ||
+          v.providerCostUsd < 0))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Inconsistent Maps submission receipt",
+      });
+  });
+export type MapsPostReceipt = z.infer<typeof mapsPostReceiptSchema>;
+export const mapsPointObservationSchema = z
+  .object({
+    status: z.literal("completed"),
+    taskId: mapsProviderTaskIdSchema,
+    receivedAt: z.iso.datetime(),
+    providerObservedAt: z.string().min(1).nullable(),
+    resultKind: z.enum(["empty", "sample"]),
+    itemsCount: z.number().int().nonnegative(),
+    nonBusinessItemsCount: z.number().int().nonnegative(),
+    itemTypes: z.array(z.string().min(1)),
+    rows: z.array(
+      z
+        .object({
+          ordinal: z.number().int().nonnegative(),
+          title: z.string().nullable(),
+          cid: z.string().min(1).nullable(),
+          placeId: z.string().min(1).nullable(),
+          rank: z.number().int().positive(),
+          rankAbsolute: z.number().int().positive().nullable(),
+          rankGroup: z.number().int().positive().nullable(),
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+  .superRefine((v, ctx) => {
+    if (
+      v.rows.length + v.nonBusinessItemsCount !== v.itemsCount ||
+      (v.resultKind === "empty") !== (v.itemsCount === 0) ||
+      new Set(v.itemTypes).size !== v.itemTypes.length ||
+      (v.itemsCount === 0) !== (v.itemTypes.length === 0) ||
+      (v.rows.length > 0 && !v.itemTypes.includes("maps_search")) ||
+      v.rows.some(
+        (r, i) =>
+          r.ordinal >= v.itemsCount ||
+          (i > 0 && r.ordinal <= v.rows[i - 1].ordinal),
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Inconsistent Maps observation coverage",
+      });
+  });
+export type MapsPointObservation = z.infer<typeof mapsPointObservationSchema>;
