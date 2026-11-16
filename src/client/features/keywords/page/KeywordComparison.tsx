@@ -148,7 +148,7 @@ export function KeywordComparison({ rows }: { rows: KeywordResearchRow[] }) {
                     <Line
                       dataKey="second"
                       name={second.keyword}
-                      stroke="#ef7625"
+                      stroke="#f47920"
                       strokeWidth={2}
                       strokeDasharray="4 3"
                       dot={{ r: 2 }}

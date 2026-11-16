@@ -20,6 +20,10 @@ import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import { SamSidebarPanel } from "@/client/features/sam/SamSidebarPanel";
 import { ThemePreferenceMenuItems } from "@/client/components/ThemePreferenceMenuItems";
 import { closeDropdown } from "@/client/lib/dropdown";
+import {
+  openCommandPalette,
+  usesCommandKey,
+} from "@/client/components/CommandPalette";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { BILLING_ROUTE } from "@/shared/billing";
@@ -208,6 +212,17 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
                 }
               }}
             />
+            <button
+              type="button"
+              className="workspace-nav-shortcut"
+              onClick={() => {
+                onNavigate?.();
+                openCommandPalette();
+              }}
+              aria-label={`Open command palette (${usesCommandKey() ? "Command" : "Control"} K)`}
+            >
+              <kbd>{usesCommandKey() ? "⌘K" : "Ctrl K"}</kbd>
+            </button>
           </label>
           <nav
             aria-label="Workspace tools"
