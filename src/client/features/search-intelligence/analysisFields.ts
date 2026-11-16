@@ -119,3 +119,13 @@ export function selectAnalysisRows(
         ),
     );
 }
+
+const warningMessages: Record<string, string> = {
+  source_time_zones_differ: "GSC and GA4 use different time zones.",
+  start_date_clamped: "The start date was adjusted to the supported range.",
+  end_date_clamped: "The end date was adjusted to the last complete day.",
+  comparison_incomplete: "The comparison has incomplete coverage.",
+};
+export function reportWarningMessage(warning: string) {
+  return warningMessages[warning] ?? warning.replaceAll("_", " ");
+}

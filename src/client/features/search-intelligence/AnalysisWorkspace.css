@@ -340,3 +340,19 @@
   border-radius: 6px;
   cursor: pointer;
 }
+
+.analysis-opportunity {
+  border-top: 1px solid var(--maps-line);
+  padding: 14px 20px;
+}
+.analysis-opportunity h4 {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.analysis-opportunity dl {
+  padding: 0;
+  margin: 5px 0 15px;
+}
+.analysis-opportunity .maps-action {
+  font-size: 0.78rem;
+}

@@ -1,25 +1,20 @@
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, FileUp, Loader2 } from "lucide-react";
+import { FileUp, Loader2 } from "lucide-react";
 import {
   adaptRetainedImport,
   type RetainedImportInput,
 } from "@/shared/gsc-retained";
 import { importRetainedSearch } from "@/serverFunctions/searchPerformance";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { buildCsv, downloadCsv } from "@/client/lib/csv";
-import type { Report, Source } from "./RetainedSearchPerformance";
+import type { Source } from "./RetainedSearchPerformance";
 const number = new Intl.NumberFormat("en-CA");
 export function RetainedSearchImport({
   projectId,
   source,
-  report,
-  fetching,
 }: {
   projectId: string;
   source: Source | null;
-  report?: Report;
-  fetching: boolean;
 }) {
   const client = useQueryClient();
   const [candidate, setCandidate] = useState<RetainedImportInput | null>(null);
@@ -62,8 +57,9 @@ export function RetainedSearchImport({
       });
       if (source && source.property !== parsed.property)
         throw new Error("This file belongs to a different property.");
-      setCandidate(parsed);
+      if (fileInput.current?.files?.[0] === file) setCandidate(parsed);
     } catch (error) {
+      if (fileInput.current?.files?.[0] !== file) return;
       setFileError(
         error instanceof Error ? error.message : "The file could not be read.",
       );
@@ -110,39 +106,6 @@ export function RetainedSearchImport({
             <FileUp className="size-4" />
             Import JSON
           </button>
-          <button
-            className="btn btn-sm btn-ghost gap-2 motion-safe:active:scale-[.98]"
-            disabled={!report?.queries.length || fetching}
-            onClick={() =>
-              report &&
-              downloadCsv(
-                "search-console-queries.csv",
-                buildCsv(
-                  [
-                    "Query",
-                    "Impressions",
-                    "Clicks",
-                    "Position",
-                    "Previous position",
-                    "Change",
-                    "Dominant page",
-                  ],
-                  report.queries.map((r) => [
-                    r.query,
-                    r.impressions,
-                    r.clicks,
-                    r.position,
-                    r.previousPosition,
-                    r.improvement,
-                    r.dominantPage,
-                  ]),
-                ),
-              )
-            }
-          >
-            <Download className="size-4" />
-            Export
-          </button>
         </div>
       </div>
       {candidate ? (
@@ -170,6 +133,7 @@ export function RetainedSearchImport({
               disabled={mutation.isPending}
               onClick={() => {
                 setCandidate(null);
+                if (fileInput.current) fileInput.current.value = "";
                 mutation.reset();
               }}
             >

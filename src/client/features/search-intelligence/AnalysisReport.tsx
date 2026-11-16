@@ -1,3 +1,4 @@
+import { AnalysisEvidence } from "./AnalysisEvidence";
 import { AnalysisPagination } from "./AnalysisPagination";
 import { buildAnalysisExport } from "./analysisExport";
 import { downloadFile } from "@/client/lib/download";
@@ -6,11 +7,12 @@ import {
   analysisFieldLabel as label,
   formatAnalysisValue as format,
   reportQualityMessages,
+  reportWarningMessage,
   reportDiagnosticMessages,
   selectAnalysisRows,
 } from "./analysisFields";
 import { useRef, useState } from "react";
-import { Search, FileText } from "lucide-react";
+import { Search } from "lucide-react";
 import type { SearchAnalysisResult } from "@/server/features/search-intelligence/SearchIntelligenceService";
 
 type Ready = Extract<SearchAnalysisResult, { status: "ready" }>;
@@ -79,16 +81,7 @@ export function AnalysisReport({
   const activeIndex =
     visible.find(({ index }) => index === selected)?.index ?? visible[0]?.index;
   const active = activeIndex === undefined ? undefined : rows[activeIndex];
-  const warnings = result.report.warnings.map(
-    (warning) =>
-      ({
-        source_time_zones_differ: "GSC and GA4 use different time zones.",
-        start_date_clamped:
-          "The start date was adjusted to the supported range.",
-        end_date_clamped: "The end date was adjusted to the last complete day.",
-        comparison_incomplete: "The comparison has incomplete coverage.",
-      })[warning] ?? warning.replaceAll("_", " "),
-  );
+  const warnings = result.report.warnings.map(reportWarningMessage);
   const title =
     result.kind === "opportunities"
       ? "Search opportunities"
@@ -98,6 +91,9 @@ export function AnalysisReport({
       ? reportDiagnosticMessages(result.report.diagnostics)
       : [];
   const qualityDetails = reportQualityMessages(result.report.reportMetadata);
+  const notices = [
+    ...new Set([...warnings, ...qualityDetails, ...diagnostics]),
+  ];
   const total =
     result.kind === "opportunities"
       ? result.report.totalCandidateRows
@@ -162,7 +158,7 @@ export function AnalysisReport({
           Save report evidence (JSON)
         </button>
       </div>
-      {(limited || warnings.length > 0 || diagnostics.length > 0) && (
+      {(limited || notices.length > 0) && (
         <div className="analysis-notice" role="status">
           {limited && (
             <strong>
@@ -170,10 +166,7 @@ export function AnalysisReport({
               results.
             </strong>
           )}
-          {warnings.map((warning) => (
-            <p key={warning}>{warning}</p>
-          ))}
-          {[...qualityDetails, ...diagnostics].map((message) => (
+          {notices.map((message) => (
             <p key={message}>{message}</p>
           ))}
         </div>
@@ -281,9 +274,11 @@ export function AnalysisReport({
           </div>
           {!visible.length && (
             <p className="analysis-empty">
-              {rows.length
-                ? "No rows match this filter."
-                : "No rows were returned for this report and period."}
+              {focusedPage && !filter
+                ? "The focused page was not found in these loaded rows."
+                : rows.length
+                  ? "No rows match this filter."
+                  : "No rows were returned for this report and period."}
             </p>
           )}
           {result.kind === "analytics" && (
@@ -296,6 +291,7 @@ export function AnalysisReport({
         </div>
         <AnalysisEvidence
           result={result}
+          projectId={projectId}
           active={active}
           activeIndex={activeIndex}
           dimensions={dimensions}
@@ -323,78 +319,5 @@ export function AnalysisReport({
         </div>
       )}
     </section>
-  );
-}
-
-function AnalysisEvidence({
-  result,
-  active,
-  activeIndex,
-  dimensions,
-  metrics,
-  currency,
-  dates,
-  property,
-}: {
-  result: Ready;
-  active: Record<string, string | number | null> | undefined;
-  activeIndex: number | undefined;
-  dimensions: string[];
-  metrics: string[];
-  currency: string | null;
-  dates: { startDate: string; endDate: string };
-  property: string;
-}) {
-  return (
-    <aside
-      className="analysis-detail"
-      aria-label="Selected row evidence"
-      aria-live="polite"
-    >
-      <header>
-        <FileText size={16} aria-hidden="true" />
-        <h2>Evidence</h2>
-      </header>
-      {active ? (
-        <>
-          <h3 key={activeIndex}>
-            {dimensions
-              .map((field) => String(active[field] ?? "Unknown"))
-              .join(" · ")}
-          </h3>
-          <dl>
-            {[
-              ...metrics,
-              ...(result.kind === "opportunities" ? ["joinStatus"] : []),
-            ].map((field) => (
-              <div key={field}>
-                <dt>{label(field)}</dt>
-                <dd>{format(active[field], field, currency)}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      ) : (
-        <p>Select a result to inspect its evidence.</p>
-      )}
-      <div className="analysis-detail-source">
-        <span>{property}</span>
-        <span>
-          {dates.startDate} to {dates.endDate}
-        </span>
-        {result.kind === "opportunities" && (
-          <>
-            <span>GSC: {result.report.source.searchConsoleSiteUrl}</span>
-            <span>
-              GSC time zone: {result.report.request.searchConsoleTimeZone}
-            </span>
-            <p>
-              Priority combines demand (50%), outcome proxy (30%) and observed
-              position (20%). Missing matches stay unscored.
-            </p>
-          </>
-        )}
-      </div>
-    </aside>
   );
 }

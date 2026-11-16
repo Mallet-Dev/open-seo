@@ -295,7 +295,14 @@ export function MapsWorkbench({
             </span>
           </div>
         </div>
-        <MapsEvidence run={run} active={active} view={view} />
+        <MapsEvidence
+          run={run}
+          active={active}
+          view={view}
+          previous={
+            comparison?.compatible ? (previous ?? undefined) : undefined
+          }
+        />
       </div>
       {comparison && (
         <div className="maps-comparison">

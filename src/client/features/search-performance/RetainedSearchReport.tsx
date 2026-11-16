@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Download, X } from "lucide-react";
 import {
   Line,
   LineChart,
@@ -17,6 +17,11 @@ import {
 import { TablePagination } from "@/client/components/table/TablePagination";
 import { SortableHeader } from "@/client/components/table/SortableHeader";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
+import { downloadCsv } from "@/client/lib/csv";
+import {
+  retainedQueryCsv,
+  type RetainedExportFilters,
+} from "./retainedQueryExport";
 import type { Report } from "./RetainedSearchPerformance";
 type Query = Report["queries"][number];
 const number = new Intl.NumberFormat("en-CA");
@@ -33,11 +38,13 @@ export function RetainedSearchReport({
   range,
   report,
   fetching,
+  filters,
 }: {
   projectId: string;
   range: { startDate: string; endDate: string } | null;
   report: Report;
   fetching: boolean;
+  filters: RetainedExportFilters;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const selectedRef = useRef(selected);
@@ -52,7 +59,7 @@ export function RetainedSearchReport({
       ),
     [report, search],
   );
-  const detail = report.queries.find((row) => row.query === selected);
+  const detail = rows.find((row) => row.query === selected);
   const columns = useMemo<ColumnDef<Query>[]>(
     () => [
       {
@@ -217,6 +224,24 @@ export function RetainedSearchReport({
                 {number.format(rows.length)}
               </span>
             </h2>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={!range || !rows.length}
+              onClick={() => {
+                if (!range) return;
+                const sortedRows = table
+                  .getPrePaginationRowModel()
+                  .rows.map((row) => row.original);
+                downloadCsv(
+                  `search-console-queries-${range.startDate}-to-${range.endDate}.csv`,
+                  retainedQueryCsv(report, sortedRows, range, filters, search),
+                );
+              }}
+            >
+              <Download aria-hidden="true" className="size-4" />
+              Export {number.format(rows.length)} queries
+            </button>
             <input
               className="input input-bordered input-sm w-full sm:w-64"
               type="search"
@@ -297,6 +322,14 @@ export function RetainedSearchReport({
                 Landing-page outcomes
               </Link>
             )}
+            {detail.dominantPage &&
+              range &&
+              (filters.country !== "ALL" || filters.device !== "ALL") && (
+                <p className="retained-context-pending">
+                  Landing-page outcomes use all devices and countries for the
+                  selected page and period.
+                </p>
+              )}
             {detail.dominantPage && !range && (
               <p role="status" className="retained-context-pending">
                 Updating the report before opening outcomes…

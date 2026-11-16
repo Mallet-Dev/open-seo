@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   AppDataTable,
   useAppTable,
@@ -23,6 +23,10 @@ export function ReviewEvidence({
   snapshot: Evidence;
   includeOtherSources: boolean;
 }) {
+  const detailId = useId();
+  const detailRef = useRef<HTMLElement>(null);
+  const reviewButton = useRef<HTMLButtonElement | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState("");
   const [reply, setReply] = useState("all");
   const [selected, setSelected] = useState(0);
@@ -57,7 +61,12 @@ export function ReviewEvidence({
           className="reviews-open"
           type="button"
           aria-pressed={active?.index === row.original.index}
-          onClick={() => setSelected(row.original.index)}
+          aria-controls={detailId}
+          onClick={(event) => {
+            reviewButton.current = event.currentTarget;
+            setSelected(row.original.index);
+            detailRef.current?.focus();
+          }}
         >
           <strong>{row.original.author ?? "Author not returned"}</strong>
           <span>
@@ -141,6 +150,7 @@ export function ReviewEvidence({
         <label>
           Find review
           <input
+            ref={searchInput}
             type="search"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
@@ -177,7 +187,13 @@ export function ReviewEvidence({
           }
         />
         {active ? (
-          <aside className="reviews-detail" aria-label="Selected review">
+          <aside
+            id={detailId}
+            ref={detailRef}
+            tabIndex={-1}
+            className="reviews-detail"
+            aria-label="Selected review"
+          >
             <header>
               <span>
                 {active.sourceTitle ??
@@ -233,6 +249,18 @@ export function ReviewEvidence({
                   Open source review
                 </a>
               ) : null}
+              <button
+                className="reviews-return"
+                type="button"
+                onClick={() =>
+                  (reviewButton.current?.isConnected
+                    ? reviewButton.current
+                    : searchInput.current
+                  )?.focus()
+                }
+              >
+                Back to review list
+              </button>
             </div>
           </aside>
         ) : null}

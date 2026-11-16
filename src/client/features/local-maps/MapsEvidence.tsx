@@ -10,15 +10,26 @@ export function MapsEvidence({
   run,
   active,
   view,
+  previous,
 }: {
   run: MapsRun;
+  previous?: MapsRun;
   active: number;
   view: MapsBusiness;
 }) {
+  const coordinate = run.spec.points[active];
+  const before = previous?.spec.points.findIndex(
+    (point) => point.row === coordinate.row && point.col === coordinate.col,
+  );
   return (
     <MapsEvidencePoint
       observation={run.points[active]}
-      coordinate={run.spec.points[active]}
+      coordinate={coordinate}
+      previous={
+        before !== undefined && before >= 0
+          ? previous?.points[before]
+          : undefined
+      }
       view={view}
       source={run.spec.source}
       provenance={run.provenance}
@@ -27,12 +38,14 @@ export function MapsEvidence({
 }
 export function MapsEvidencePoint({
   observation,
+  previous,
   coordinate,
   view,
   source,
   provenance,
 }: {
   observation: MapsPointEvidence;
+  previous?: MapsPointEvidence;
   coordinate: MapsRun["spec"]["points"][number];
   view: MapsBusiness;
   source: string;
@@ -57,6 +70,25 @@ export function MapsEvidencePoint({
           {coordinate.latitude.toFixed(5)}, {coordinate.longitude.toFixed(5)}
         </p>
       </header>
+      {previous && (
+        <div className="border-b border-base-300 px-5 py-3 text-sm">
+          <span className="block text-xs text-base-content/70">
+            Previous run at this point
+          </span>
+          <strong>{evidenceLabel(previous, view)}</strong>
+          {previous.status === "success" && previous.observedAt && (
+            <time
+              className="ml-2 text-xs text-base-content/70"
+              dateTime={previous.observedAt}
+            >
+              {new Date(previous.observedAt).toLocaleDateString("en-CA", {
+                timeZone: "UTC",
+              })}{" "}
+              UTC
+            </time>
+          )}
+        </div>
+      )}
       {observation.status === "success" ? (
         <>
           <div className="maps-evidence-context">

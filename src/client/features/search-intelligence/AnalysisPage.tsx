@@ -153,6 +153,11 @@ export function AnalysisPage({
           {query.isFetching ? "Loading…" : "Load report"}
         </button>
       </form>
+      {pageFocus && kind === "landing_pages" && !request && (
+        <p className="analysis-page-focus">
+          <span>Landing page: {pageFocus}</span>
+        </p>
+      )}
       {!request && (
         <p className="maps-status">
           No report loaded. Blank dates use the source’s latest complete

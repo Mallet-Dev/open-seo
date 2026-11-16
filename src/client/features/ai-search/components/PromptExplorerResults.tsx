@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { PromptSources } from "./PromptSources";
 import {
   AlertCircle,
   CheckCircle2,
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export function PromptExplorerResults({ result }: Props) {
+  const [showSources, setShowSources] = useState(false);
   return (
     <section className="ai-comparison" aria-label="Model comparison">
       <header className="ai-run-context">
@@ -35,20 +37,45 @@ export function PromptExplorerResults({ result }: Props) {
           ) : null}
         </div>
         <time dateTime={result.fetchedAt}>
+          Retrieved{" "}
           {new Date(result.fetchedAt).toLocaleString(undefined, {
             timeZoneName: "short",
           })}
         </time>
       </header>
-      <div className="ai-model-grid">
-        {result.results.map((modelResult) => (
-          <ModelResultCard
-            key={modelResult.model}
-            modelResult={modelResult}
-            highlightBrand={result.highlightBrand}
-          />
-        ))}
+      <div
+        className="ai-comparison-switch"
+        role="group"
+        aria-label="Comparison view"
+      >
+        <button
+          type="button"
+          aria-pressed={!showSources}
+          onClick={() => setShowSources(false)}
+        >
+          Answers
+        </button>
+        <button
+          type="button"
+          aria-pressed={showSources}
+          onClick={() => setShowSources(true)}
+        >
+          Cited sources
+        </button>
       </div>
+      {showSources ? (
+        <PromptSources results={result.results} />
+      ) : (
+        <div className="ai-model-grid">
+          {result.results.map((modelResult) => (
+            <ModelResultCard
+              key={modelResult.model}
+              modelResult={modelResult}
+              highlightBrand={result.highlightBrand}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

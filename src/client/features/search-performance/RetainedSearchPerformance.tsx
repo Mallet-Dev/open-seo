@@ -72,17 +72,20 @@ export function RetainedSearchPerformance({
         : undefined,
   });
   const report = reportQuery.data;
+  const validDates = Boolean(startDate && endDate && startDate <= endDate);
+  const settledRange =
+    validDates &&
+    !reportQuery.isPlaceholderData &&
+    !reportQuery.isFetching &&
+    !reportQuery.isError
+      ? { startDate, endDate }
+      : null;
   return (
     <section
       className="retained-search space-y-5"
       aria-label="Saved Search Console data"
     >
-      <RetainedSearchImport
-        projectId={projectId}
-        source={source}
-        report={report}
-        fetching={reportQuery.isFetching}
-      />
+      <RetainedSearchImport projectId={projectId} source={source} />
       {source?.revision ? (
         <RetainedNotesEditor projectId={projectId} saved={source.notes} />
       ) : null}
@@ -161,9 +164,10 @@ export function RetainedSearchPerformance({
             </select>
           </div>
 
-          {startDate > endDate ? (
+          {!validDates ? (
             <p role="alert" className="text-sm text-error">
-              Choose an end date on or after the start date.
+              Choose a start and end date. The end date must be on or after the
+              start date.
             </p>
           ) : reportQuery.isError ? (
             <div role="alert" className="text-sm text-error">
@@ -190,13 +194,13 @@ export function RetainedSearchPerformance({
               </span>
               <RetainedSearchReport
                 projectId={projectId}
-                range={
-                  !reportQuery.isPlaceholderData &&
-                  !reportQuery.isFetching &&
-                  startDate <= endDate
-                    ? { startDate, endDate }
-                    : null
-                }
+                range={settledRange}
+                filters={{
+                  device,
+                  country,
+                  trackedOnly,
+                  notesRevision: source.notes.revision,
+                }}
                 report={report}
                 fetching={reportQuery.isFetching}
               />
