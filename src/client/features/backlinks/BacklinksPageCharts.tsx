@@ -66,7 +66,7 @@ export function BacklinksTrendChart({
             yAxisId="right"
             type="monotone"
             dataKey="referringDomains"
-            stroke="#ef7625"
+            stroke="#f47920"
             strokeDasharray="5 3"
             strokeWidth={2}
             dot={false}

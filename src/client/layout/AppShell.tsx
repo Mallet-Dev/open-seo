@@ -8,6 +8,7 @@ import {
 } from "@/client/layout/AppShellParts";
 import { GscReEngagementModal } from "@/client/features/gsc/GscReEngagementModal";
 import { Sidebar } from "@/client/components/Sidebar";
+import { CommandPalette } from "@/client/components/CommandPalette";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getProjects } from "@/serverFunctions/projects";
@@ -119,6 +120,8 @@ export function AuthenticatedAppLayout({
         projectId={sidebarProjectId}
         suppressed={drawerOpen}
       />
+
+      <CommandPalette projectId={sidebarProjectId} />
     </div>
   );
 }

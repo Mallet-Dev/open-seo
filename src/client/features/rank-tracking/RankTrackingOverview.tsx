@@ -20,7 +20,7 @@ import {
 const BUCKETS = [
   { key: "top3", label: "Top 3", color: "var(--color-primary)" },
   { key: "top4to10", label: "4–10", color: "#74bdcc" },
-  { key: "top11to20", label: "11–20", color: "#ef7625" },
+  { key: "top11to20", label: "11–20", color: "#f47920" },
   { key: "notRanking", label: "Not in top 20", color: "#6b7280" },
 ] as const;
 
