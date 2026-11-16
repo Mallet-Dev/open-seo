@@ -320,7 +320,11 @@ function ScanControls({
           </button>
         </div>
       )}
-      <MapsScanInspector report={report} projectId={projectId} />
+      <MapsScanInspector
+        report={report}
+        projectId={projectId}
+        recovery={recovery}
+      />
     </section>
   );
 }

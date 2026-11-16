@@ -48,11 +48,19 @@ Discovery is not an E2E pass. Record whether a browser check used the complete a
 
 ## Maps collection checks
 
+The dedicated controlled suite is `e2e/maps-collection.spec.ts`. It is skipped by the normal configuration unless the isolated fixture is active. Use the existing TypeScript runtime to create a fresh local database and simulated provider, then run its dedicated configuration:
+
+```sh
+pnpm exec tsx e2e/maps-fixture/run.ts
+```
+
+For manual browser checks, append `--serve` and open the readiness line's `appUrl`. See [the fixture instructions](../e2e/maps-fixture/README.md) for fault controls, cleanup and retained evidence. Discovery and serve-only receipts remain separate from actual browser execution. Four controlled specs cover approval retry/publication, receipt recovery, navigation interruption and uncertain simulated billing. They have been discovered; their automated browser runner has not been executed in the current qualification.
+
 The collection UI is implemented. Controlled full-application browser checks have exercised explicit approval, ordered submission, pending retrieval, completed publication, keyboard selection, deep-link reloads, blocked approval retry, unknown source times and narrow-screen controls. A receipt-write failure after simulated provider acceptance preserves a recovery download even when browser storage is blocked and a later status refresh fails. Navigating away during one held submission prevents later submissions. A known receipt with simulated billing uncertainty blocks further submissions while allowing retrieval.
 
 These checks use simulated provider and billing responses with disposable local D1 data. They do not qualify hosted billing or real-provider execution. An approval-request failure is distinct from an actual price change. Database and admission tests cover stale-price rejection; the changed-price browser scenario remains unexercised. Whole-request query measurements include the app entry, middleware and settled background work in the local authentication profile, not a production capacity claim.
 
-Broader executable outcome coverage remains to be added or qualified for the following journeys. Do not count a written spec, a component fixture or test discovery as a full-application E2E pass:
+The controlled Maps journeys above now have executable specs. Broader outcome coverage remains to be added or qualified for the following journeys. Do not count a written spec, a component fixture or test discovery as a full-application E2E pass:
 
 - Prepare a Maps campaign with a controlled provider, review effective settings and price, approve once, Start twice, collect and publish the same immutable run.
 - Interrupt receipt persistence after a known provider submission. Show recovery evidence, hold later paid points and never repost the uncertain point.

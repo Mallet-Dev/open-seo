@@ -8,9 +8,11 @@ import { mapsObservationPoint } from "@/shared/maps-collection";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { MapsEvidencePoint } from "./MapsEvidence";
 import { nextMapsPoint } from "./mapsPointNavigation";
+import type { MapsRecovery } from "./mapsRecovery";
 type ScanView = Awaited<ReturnType<typeof getMapsScan>>;
-function pointState(item: ScanView["points"][number]) {
+function pointState(item: ScanView["points"][number], recovering: boolean) {
   if (item.observation) return "Saved evidence";
+  if (recovering) return "Submission needs recovery";
   if (item.receipt?.billingState === "uncertain") return "Needs review";
   if (item.receipt?.receipt?.identityVerified) return "Queued";
   return item.point.state === "submitting"
@@ -20,12 +22,15 @@ function pointState(item: ScanView["points"][number]) {
 export function MapsScanInspector({
   report,
   projectId,
+  recovery,
 }: {
   report: ScanView;
   projectId: string;
+  recovery: MapsRecovery | null;
 }) {
   const { scan, spec, points } = report;
   const scanId = scan.id;
+  const recoveryOrdinal = recovery?.ordinal;
   const [selected, setSelected] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const active = Math.min(selected, points.length - 1);
@@ -54,9 +59,9 @@ export function MapsScanInspector({
               buttons.current[index] = element;
             }}
             aria-pressed={active === index}
-            aria-label={`Point ${item.point.row + 1}, ${item.point.col + 1}: ${pointState(item)}`}
+            aria-label={`Point ${item.point.row + 1}, ${item.point.col + 1}: ${pointState(item, index === recoveryOrdinal)}`}
             tabIndex={active === index ? 0 : -1}
-            className={`maps-scan-point ${item.observation ? "is-observed" : item.receipt?.billingState === "uncertain" ? "is-unresolved" : ""}`}
+            className={`maps-scan-point ${item.observation ? "is-observed" : item.receipt?.billingState === "uncertain" || index === recoveryOrdinal ? "is-unresolved" : ""}`}
             onClick={() => setSelected(index)}
             onKeyDown={(event) => {
               if (
@@ -74,7 +79,7 @@ export function MapsScanInspector({
             <strong>
               {item.point.row + 1}.{item.point.col + 1}
             </strong>
-            <span>{pointState(item)}</span>
+            <span>{pointState(item, index === recoveryOrdinal)}</span>
           </button>
         ))}
       </div>
