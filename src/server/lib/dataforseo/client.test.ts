@@ -1,5 +1,5 @@
 import { mapsPointTask, prepareMapsSpec } from "@/shared/maps-collection";
-import { postMapsTask } from "./maps-tasks";
+import { fetchBacklinksSummary, postMapsTask } from "./sections";
 import { MapsTaskSubmissionError } from "./client";
 /* eslint-disable max-lines */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,48 +56,11 @@ vi.mock("@/server/lib/posthog", () => ({
   captureServerEvent: vi.fn(),
 }));
 
-// Mock every section module the client wraps so meterDataforseoCall's
-// `execute()` resolves to a controllable fixture.
-vi.mock("@/server/lib/dataforseo/labs", () => ({
-  fetchRelatedKeywords: vi.fn(),
-  fetchKeywordSuggestions: vi.fn(),
-  fetchKeywordIdeas: vi.fn(),
-  fetchDomainRankOverview: vi.fn(),
-  fetchRankedKeywords: vi.fn(),
-  fetchRelevantPages: vi.fn(),
-  fetchKeywordOverview: vi.fn(),
-  fetchSerpCompetitors: vi.fn(),
-}));
-vi.mock("@/server/lib/dataforseo/maps-tasks", () => ({
-  postMapsTask: vi.fn(),
-  fetchMapsTaskResult: vi.fn(),
-}));
-vi.mock("@/server/lib/dataforseo/serp", () => ({
-  fetchLiveSerp: vi.fn(),
-  fetchRankCheckSerp: vi.fn(),
-  postRankCheckTasks: vi.fn(),
-  fetchLocalSerp: vi.fn(),
-}));
-vi.mock("@/server/lib/dataforseo/business", () => ({
-  fetchBusinessListingsSearch: vi.fn(),
-  fetchQuestionsAnswers: vi.fn(),
-}));
-vi.mock("@/server/lib/dataforseo/backlinks", () => ({
+// These billing tests exercise two operations. Mock the section boundary so
+// importing another provider cannot start its SDK during a balance check.
+vi.mock("@/server/lib/dataforseo/sections", () => ({
   fetchBacklinksSummary: vi.fn(),
-  fetchBacklinksRows: vi.fn(),
-  fetchReferringDomains: vi.fn(),
-  fetchDomainPagesSummary: vi.fn(),
-  fetchBacklinksHistory: vi.fn(),
-}));
-vi.mock("@/server/lib/dataforseo/lighthouse", () => ({
-  fetchLighthouseResult: vi.fn(),
-}));
-vi.mock("@/server/lib/dataforseo/ai", () => ({
-  fetchLlmMentionsSearch: vi.fn(),
-  fetchLlmAggregatedMetrics: vi.fn(),
-  fetchLlmTopPages: vi.fn(),
-  fetchLlmCrossAggregatedMetrics: vi.fn(),
-  fetchLlmResponse: vi.fn(),
+  postMapsTask: vi.fn(),
 }));
 
 import {
@@ -105,7 +68,6 @@ import {
   mapDataforseoPathToCreditFeature,
 } from "@/server/lib/dataforseo/client";
 import { DataforseoChargedTaskError } from "@/server/lib/dataforseo/envelope";
-import { fetchBacklinksSummary } from "@/server/lib/dataforseo/backlinks";
 
 const billingCustomer = {
   organizationId: "org_123",

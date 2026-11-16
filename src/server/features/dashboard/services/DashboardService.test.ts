@@ -4,6 +4,7 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as schema from "@/db/app.schema";
 import { AppError } from "@/server/lib/errors";
+import { fetchBacklinksSummary } from "@/server/lib/dataforseo/backlinks";
 import { DashboardService } from "./DashboardService";
 import { BacklinkSnapshotRepository } from "../repositories/BacklinkSnapshotRepository";
 const state = vi.hoisted(() => ({
@@ -16,6 +17,8 @@ const state = vi.hoisted(() => ({
   credits: vi.fn(),
   spend: vi.fn(),
 }));
+// Load the real Backlinks SDK during suite setup. HTTP remains the mocked boundary.
+vi.mock("@/server/lib/dataforseo/sections", () => ({ fetchBacklinksSummary }));
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/db", () => ({
   get db() {
@@ -55,6 +58,7 @@ const bill = {
 };
 const scope = { projectId: "p", domain: "a.example.com" };
 const fetcher = vi.fn<typeof fetch>();
+const pendingRefreshes = new Set<Promise<unknown>>();
 function refresh(
   domain = scope.domain,
   estimate = {
@@ -62,13 +66,15 @@ function refresh(
     estimatedCredits: null as number | null,
   },
 ) {
-  return DashboardService.ensureBacklinkSnapshot({
+  const pending = DashboardService.ensureBacklinkSnapshot({
     ...scope,
     domain,
     confirmedDomain: domain,
     billingCustomer: bill,
     ...estimate,
   });
+  pendingRefreshes.add(pending);
+  return pending;
 }
 beforeEach(async () => {
   state.hosted = false;
@@ -86,29 +92,30 @@ beforeEach(async () => {
     "drizzle/0052_backlink_refresh_attempt.sql",
   ])
     await client.executeMultiple(readFileSync(path, "utf8"));
-  fetcher
-    .mockReset()
-    .mockImplementation(
-      async () =>
-        new Response(
-          JSON.stringify({
-            status_code: 20000,
-            tasks: [
-              {
-                status_code: 20000,
-                path: ["v3", "backlinks", "summary", "live"],
-                cost: 0.024036,
-                result_count: 1,
-                result: [{ rank: 10, backlinks: 0 }],
-              },
-            ],
-          }),
-          { headers: { "content-type": "application/json" } },
-        ),
-    );
+  fetcher.mockReset().mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          status_code: 20000,
+          tasks: [
+            {
+              status_code: 20000,
+              path: ["v3", "backlinks", "summary", "live"],
+              cost: 0.024036,
+              result_count: 1,
+              result: [{ rank: 10, backlinks: 0 }],
+            },
+          ],
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+  );
   vi.stubGlobal("fetch", fetcher);
 });
-afterEach(() => {
+afterEach(async () => {
+  // Timed-out assertions can leave a request running against the next fixture.
+  await Promise.allSettled(pendingRefreshes);
+  pendingRefreshes.clear();
   vi.unstubAllGlobals();
   client.close();
 });
