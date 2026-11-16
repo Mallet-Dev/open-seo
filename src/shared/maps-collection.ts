@@ -256,3 +256,36 @@ export const mapsPointObservationSchema = z
       });
   });
 export type MapsPointObservation = z.infer<typeof mapsPointObservationSchema>;
+
+export function mapsObservedAt(raw: string | null): string | null {
+  if (raw === null) return null;
+  const iso = raw.replace(
+    /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-]\d{2}:\d{2})$/,
+    "$1T$2$3",
+  );
+  const parsed = z.iso.datetime({ offset: true }).safeParse(iso);
+  return parsed.success ? new Date(parsed.data).toISOString() : null;
+}
+export function mapsObservationPoint(raw: MapsPointObservation) {
+  const evidence = mapsPointObservationSchema.parse(raw);
+  return {
+    status: "success" as const,
+    observedAt: mapsObservedAt(evidence.providerObservedAt),
+    coverage: "sample" as const,
+    results: evidence.rows.map(
+      ({ title, cid, placeId, rank, ordinal, rankAbsolute, rankGroup }) => ({
+        title,
+        cid,
+        placeId,
+        rank,
+        ordinal,
+        rankAbsolute,
+        rankGroup,
+      }),
+    ),
+    retrievedAt: evidence.receivedAt,
+    providerObservedAt: evidence.providerObservedAt,
+    returnedItems: evidence.itemsCount,
+    nonBusinessItems: evidence.nonBusinessItemsCount,
+  };
+}

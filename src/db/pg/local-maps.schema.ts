@@ -40,6 +40,10 @@ export const mapsRuns = pgTable(
       .notNull()
       .references(() => mapsCampaigns.id, { onDelete: "cascade" }),
     payloadHash: text("payload_hash").notNull(),
+    scanRequestId: text("scan_request_id").references(
+      () => mapsScanRequests.id,
+      { onDelete: "no action" },
+    ),
     provenance: text("provenance").notNull(),
     query: text("query").notNull(),
     languageCode: text("language_code").notNull(),
@@ -53,6 +57,7 @@ export const mapsRuns = pgTable(
   },
   (table) => [
     index("maps_runs_campaign_idx").on(table.campaignId, table.createdAt),
+    uniqueIndex("maps_runs_scan_request_idx").on(table.scanRequestId),
   ],
 );
 
@@ -70,6 +75,10 @@ export const mapsPoints = pgTable(
     longitude: doublePrecision("longitude").notNull(),
     status: text("status").notNull(),
     observedAt: text("observed_at"),
+    retrievedAt: text("retrieved_at"),
+    providerObservedAt: text("provider_observed_at"),
+    returnedItems: integer("returned_items"),
+    nonBusinessItems: integer("non_business_items"),
     coverage: text("coverage"),
     message: text("message"),
   },
@@ -86,13 +95,16 @@ export const mapsResults = pgTable(
     pointId: text("point_id")
       .notNull()
       .references(() => mapsPoints.id, { onDelete: "cascade" }),
-    title: text("title").notNull(),
+    title: text("title"),
     cid: text("cid"),
     placeId: text("place_id"),
     rank: integer("rank").notNull(),
+    providerOrdinal: integer("provider_ordinal"),
+    rankAbsolute: integer("rank_absolute"),
+    rankGroup: integer("rank_group"),
   },
   (table) => [
-    uniqueIndex("maps_results_rank_idx").on(table.pointId, table.rank),
+    uniqueIndex("maps_results_order_idx").on(table.pointId, table.ordinal),
   ],
 );
 

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, min, max } from "drizzle-orm";
+import { and, asc, desc, eq, min, max, count, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -55,6 +55,10 @@ async function history(scope: MapsScope, campaignId: string) {
       run: runs,
       observedFrom: min(points.observedAt),
       observedTo: max(points.observedAt),
+      observationCount: count(
+        sql`case when ${points.status} = 'success' then 1 end`,
+      ),
+      timedCount: count(points.observedAt),
     })
     .from(runs)
     .innerJoin(campaigns, eq(runs.campaignId, campaigns.id))
@@ -95,6 +99,7 @@ async function save(campaignId: string, run: MapsRun, payloadHash: string) {
       campaignId,
       payloadHash,
       provenance: run.provenance,
+      scanRequestId: run.scanRequestId ?? null,
       ...(({ points: _points, ...spec }) => spec)(run.spec),
       createdAt: new Date().toISOString(),
     }),
@@ -109,6 +114,18 @@ async function save(campaignId: string, run: MapsRun, payloadHash: string) {
           ...coordinate,
           status: point.status,
           observedAt: point.status === "success" ? point.observedAt : null,
+          retrievedAt:
+            point.status === "success" ? (point.retrievedAt ?? null) : null,
+          providerObservedAt:
+            point.status === "success"
+              ? (point.providerObservedAt ?? null)
+              : null,
+          returnedItems:
+            point.status === "success" ? (point.returnedItems ?? null) : null,
+          nonBusinessItems:
+            point.status === "success"
+              ? (point.nonBusinessItems ?? null)
+              : null,
           coverage: point.status === "success" ? point.coverage : null,
           message:
             point.status === "failed"
@@ -118,13 +135,20 @@ async function save(campaignId: string, run: MapsRun, payloadHash: string) {
                 : null,
         }),
         ...(point.status === "success"
-          ? point.results.map((item, resultIndex) =>
-              tx.insert(results).values({
-                id: `${id}:${resultIndex}`,
-                pointId: id,
-                ordinal: resultIndex,
-                ...item,
-              }),
+          ? point.results.map(
+              (
+                { ordinal: providerOrdinal, rankAbsolute, rankGroup, ...item },
+                resultIndex,
+              ) =>
+                tx.insert(results).values({
+                  id: `${id}:${resultIndex}`,
+                  pointId: id,
+                  ordinal: resultIndex,
+                  ...item,
+                  providerOrdinal: providerOrdinal ?? null,
+                  rankAbsolute: rankAbsolute ?? null,
+                  rankGroup: rankGroup ?? null,
+                }),
             )
           : []),
       ];

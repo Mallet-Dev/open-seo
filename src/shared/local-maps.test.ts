@@ -183,3 +183,18 @@ describe("Maps evidence", () => {
     }
   });
 });
+
+it("keeps source metadata out of invented imports and requires complete collected runs", () => {
+  const invented = run();
+  const point = invented.points[0];
+  if (point.status !== "success") throw Error("Expected a success fixture");
+  point.retrievedAt = "2026-11-15T12:00:00.000Z";
+  expect(mapsRunSchema.safeParse(invented).success).toBe(false);
+  expect(
+    mapsRunSchema.safeParse({
+      ...run(),
+      provenance: "collected",
+      scanRequestId: invented.id,
+    }).success,
+  ).toBe(false);
+});

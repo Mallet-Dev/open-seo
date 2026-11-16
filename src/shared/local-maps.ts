@@ -20,6 +20,14 @@ export const mapsBusinessSchema = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
+export const mapsCampaignInputSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string().trim().min(1).max(200),
+    business: mapsBusinessSchema,
+  })
+  .strict();
+
 export const mapsRunSpecSchema = z
   .object({
     query: z.string().trim().min(1).max(120),
@@ -59,10 +67,13 @@ export const mapsRunSpecSchema = z
 
 const mapsResultSchema = z
   .object({
-    title: z.string(),
+    title: z.string().nullable(),
     cid: z.string().min(1).nullable(),
     placeId: z.string().min(1).nullable(),
     rank: z.number().int().positive(),
+    ordinal: z.number().int().nonnegative().optional(),
+    rankAbsolute: z.number().int().positive().nullable().optional(),
+    rankGroup: z.number().int().positive().nullable().optional(),
   })
   .strict();
 
@@ -80,11 +91,16 @@ export const mapsPointEvidenceSchema = z.discriminatedUnion("status", [
       status: z.literal("success"),
       observedAt: z.iso
         .datetime({ offset: true })
-        .transform((value) => new Date(value).toISOString()),
+        .transform((value) => new Date(value).toISOString())
+        .nullable(),
       // Sparse means the provider did not return the requested depth. Absence
       // remains "not found in returned results", never an invented depth + 1.
-      coverage: z.enum(["full", "sparse"]),
+      coverage: z.enum(["full", "sparse", "sample"]),
       results: z.array(mapsResultSchema),
+      retrievedAt: z.iso.datetime().optional(),
+      providerObservedAt: z.string().min(1).nullable().optional(),
+      returnedItems: z.number().int().nonnegative().optional(),
+      nonBusinessItems: z.number().int().nonnegative().optional(),
     })
     .strict(),
 ]);
@@ -95,6 +111,7 @@ export const mapsRunSchema = z
     provenance: z.enum(["invented", "collected"]),
     spec: mapsRunSpecSchema,
     points: z.array(mapsPointEvidenceSchema),
+    scanRequestId: z.uuid().optional(),
   })
   .strict()
   .superRefine((run, context) => {
@@ -104,16 +121,85 @@ export const mapsRunSchema = z
         message: "Evidence must cover every declared grid point",
       });
     }
+    if (
+      (run.provenance === "collected" && run.scanRequestId !== run.id) ||
+      (run.provenance === "invented" && run.scanRequestId !== undefined)
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Maps provenance must match its source request",
+      });
+    if (
+      run.provenance === "collected" &&
+      run.points.some((point) => point.status !== "success")
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Collected runs require every completed observation",
+      });
     for (const point of run.points) {
       if (point.status !== "success") continue;
+      if (run.provenance === "collected") {
+        if (
+          point.coverage !== "sample" ||
+          point.retrievedAt === undefined ||
+          point.providerObservedAt === undefined ||
+          point.returnedItems === undefined ||
+          point.nonBusinessItems === undefined ||
+          point.returnedItems !==
+            point.results.length + point.nonBusinessItems ||
+          point.results.some(
+            (item, index) =>
+              item.ordinal === undefined ||
+              item.ordinal >= point.returnedItems! ||
+              (index > 0 &&
+                item.ordinal <= point.results[index - 1].ordinal!) ||
+              item.rankAbsolute === undefined ||
+              item.rankGroup === undefined ||
+              item.rank !==
+                (run.spec.rankBasis === "absolute"
+                  ? item.rankAbsolute
+                  : item.rankGroup),
+          )
+        )
+          context.addIssue({
+            code: "custom",
+            message: "Collected Maps samples require complete source metadata",
+          });
+        continue;
+      }
+      if (
+        [
+          "retrievedAt",
+          "providerObservedAt",
+          "returnedItems",
+          "nonBusinessItems",
+        ].some((key) => Object.hasOwn(point, key)) ||
+        point.results.some((item) =>
+          ["ordinal", "rankAbsolute", "rankGroup"].some((key) =>
+            Object.hasOwn(item, key),
+          ),
+        )
+      )
+        context.addIssue({
+          code: "custom",
+          message: "Source metadata belongs to collected observations",
+        });
       const ranks = new Set<number>();
       const identities = new Set<string>();
+      if (point.observedAt === null || point.coverage === "sample")
+        context.addIssue({
+          code: "custom",
+          message:
+            "Invented examples require a dated full or sparse observation",
+        });
       for (const item of point.results) {
         const ids = [
           item.cid === null ? null : `cid:${item.cid}`,
           item.placeId === null ? null : `place:${item.placeId}`,
         ].filter((id) => id !== null);
         if (
+          item.title === null ||
           item.rank > run.spec.depth ||
           ranks.has(item.rank) ||
           ids.some((id) => identities.has(id))
@@ -128,25 +214,17 @@ export const mapsRunSchema = z
         ranks.add(item.rank);
         ids.forEach((id) => identities.add(id));
       }
-      if (
-        point.coverage === "full" &&
-        point.results.length !== run.spec.depth
-      ) {
+      if (point.coverage === "full" && point.results.length !== run.spec.depth)
         context.addIssue({
           code: "custom",
           message: "Full coverage requires the declared result depth",
         });
-      }
-      if (
-        point.coverage === "sparse" &&
-        point.results.length >= run.spec.depth
-      ) {
+      if (point.coverage === "sparse" && point.results.length >= run.spec.depth)
         context.addIssue({
           code: "custom",
           message:
             "Sparse coverage must return fewer results than declared depth",
         });
-      }
     }
   });
 
@@ -159,12 +237,13 @@ export function mapsPointRank(
   business: MapsBusiness,
 ): number | null {
   if (point.status !== "success") return null;
-  return (
-    point.results.find(
+  const ranks = point.results
+    .filter(
       (item) =>
         (business.kind === "cid" ? item.cid : item.placeId) === business.value,
-    )?.rank ?? null
-  );
+    )
+    .map((item) => item.rank);
+  return ranks.length ? Math.min(...ranks) : null;
 }
 
 export function mapsRunSummary(run: MapsRun, business: MapsBusiness) {
@@ -174,7 +253,7 @@ export function mapsRunSummary(run: MapsRun, business: MapsBusiness) {
   for (const point of run.points) {
     if (point.status !== "success") continue;
     successful++;
-    if (point.coverage === "sparse") sparse++;
+    if (point.coverage !== "full") sparse++;
     const rank = mapsPointRank(point, business);
     if (rank !== null) ranks.push(rank);
   }
@@ -214,11 +293,26 @@ export function compareMapsRuns(
   current: MapsRun,
   business: MapsBusiness,
 ) {
+  if (
+    [previous, current].some((run) =>
+      run.points.some(
+        (point) => point.status === "success" && point.observedAt === null,
+      ),
+    )
+  )
+    return {
+      compatible: false as const,
+      reason: "Some source observation times are unknown",
+    };
   const beforeTimes = previous.points.flatMap((point) =>
-    point.status === "success" ? [Date.parse(point.observedAt)] : [],
+    point.status === "success" && point.observedAt !== null
+      ? [Date.parse(point.observedAt)]
+      : [],
   );
   const afterTimes = current.points.flatMap((point) =>
-    point.status === "success" ? [Date.parse(point.observedAt)] : [],
+    point.status === "success" && point.observedAt !== null
+      ? [Date.parse(point.observedAt)]
+      : [],
   );
   if (
     !beforeTimes.length ||

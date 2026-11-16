@@ -56,6 +56,7 @@ import {
   posted,
   postReceipt,
   observation,
+  queueScan,
 } from "./MapsCollectionService.fixtures";
 let client: ReturnType<typeof createClient>;
 let directory: string;
@@ -116,7 +117,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 it("queues one exact task per point and reopens without reposting, preserving original ranks, ordinals and separate times", async () => {
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "queued",
   });
   expect(state.post).toHaveBeenCalledTimes(9);
@@ -133,7 +134,7 @@ it("queues one exact task per point and reopens without reposting, preserving or
     receipt: { identityVerified: true, taskId: taskId(4) },
   });
   expect(saved.observation).toEqual(observation(taskId(4)));
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   await service.collect(scope, id, 4);
   expect(state.post).toHaveBeenCalledTimes(9);
   expect(state.get).toHaveBeenCalledTimes(1);
@@ -149,12 +150,12 @@ it("queues one exact task per point and reopens without reposting, preserving or
     });
   }
   await expect(
-    service.start(scope, id, { ...billing, projectId: "p2" }),
+    queueScan(scope, id, { ...billing, projectId: "p2" }),
   ).rejects.toMatchObject({ code: "FORBIDDEN" });
 });
 it("holds every later point after an unknown POST, including restart and repeated Start", async () => {
   state.post.mockRejectedValueOnce(Error("invented dropped response"));
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "reconciliation_required",
     ordinal: 0,
   });
@@ -164,7 +165,7 @@ it("holds every later point after an unknown POST, including restart and repeate
     billingState: "uncertain",
     receipt: null,
   });
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   expect(state.post).toHaveBeenCalledTimes(1);
   await expect(service.collect(scope, id, 0)).rejects.toMatchObject({
     code: "CONFLICT",
@@ -175,11 +176,11 @@ it("keeps a verified handle through billing failure, allows free retrieval and b
   state.post.mockImplementationOnce(async (r: MapsPointTask) => {
     throw new MapsTaskSubmissionError(postReceipt(r), Error("billing"));
   });
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "reconciliation_required",
   });
   expect(await service.collect(scope, id, 0)).toEqual(observation(taskId(0)));
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   expect(state.post).toHaveBeenCalledTimes(1);
   expect(state.get).toHaveBeenCalledTimes(1);
 });
@@ -196,14 +197,14 @@ it("retains candidate IDs as evidence without promoting an unverified response t
       Error("mismatch"),
     );
   });
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   expect(
     (await service.point(scope, id, 0)).receipt?.receipt?.returnedTaskIds,
   ).toEqual([taskId(0), taskId(99)]);
   await expect(service.collect(scope, id, 0)).rejects.toMatchObject({
     code: "CONFLICT",
   });
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   expect(state.post).toHaveBeenCalledTimes(1);
   expect(state.get).not.toHaveBeenCalled();
 });
@@ -211,7 +212,7 @@ it("returns the known receipt when its transaction fails and never retries that 
   await client.execute(
     "CREATE TRIGGER stop_receipt BEFORE INSERT ON maps_submission_candidates BEGIN SELECT RAISE(ABORT,'invented interruption'); END;",
   );
-  const result = await service.start(scope, id, billing);
+  const result = await queueScan(scope, id, billing);
   expect(result).toMatchObject({
     status: "receipt_not_saved",
     ordinal: 0,
@@ -225,7 +226,7 @@ it("returns the known receipt when its transaction fails and never retries that 
   ).toHaveLength(0);
   expect((await service.point(scope, id, 0)).point.state).toBe("submitting");
   await client.execute("DROP TRIGGER stop_receipt");
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "submission_unresolved",
   });
   expect(state.post).toHaveBeenCalledTimes(1);
@@ -235,12 +236,12 @@ it("preserves the recovery capsule when even the read after POST is unavailable"
     state.failRead = true;
     return posted(r);
   });
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "receipt_not_saved",
     recovery: { receipt: { taskId: taskId(0) }, billingState: "confirmed" },
   });
   state.failRead = false;
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "submission_unresolved",
   });
   expect(state.post).toHaveBeenCalledTimes(1);
@@ -257,9 +258,9 @@ it("stops a concurrent Start behind the in-flight prefix and submits every point
       finish = resolve;
     });
   });
-  const first = service.start(scope, id, billing);
+  const first = queueScan(scope, id, billing);
   await began;
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "submission_unresolved",
     ordinal: 0,
   });
@@ -269,7 +270,7 @@ it("stops a concurrent Start behind the in-flight prefix and submits every point
   expect(state.post).toHaveBeenCalledTimes(9);
 });
 it("keeps pending, failed and malformed retrievals retryable without publishing empty rank evidence", async () => {
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   state.get.mockResolvedValueOnce({
     status: "pending",
     taskId: taskId(0),
@@ -305,7 +306,7 @@ it("keeps pending, failed and malformed retrievals retryable without publishing 
   expect(state.post).toHaveBeenCalledTimes(9);
 });
 it("rolls back an interrupted observation header and all rows, then retrieves safely after restart", async () => {
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   await client.execute(
     "CREATE TRIGGER stop_observation BEFORE INSERT ON maps_observation_rows WHEN NEW.ordinal=2 BEGIN SELECT RAISE(ABORT,'invented interruption'); END;",
   );
@@ -326,7 +327,7 @@ it("rolls back an interrupted observation header and all rows, then retrieves sa
   expect(state.post).toHaveBeenCalledTimes(9);
 });
 it("publishes exactly one complete winner when empty and nonempty GETs race", async () => {
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   let complete!: (value: MapsPointObservation) => void;
   let entered!: () => void;
   const began = new Promise<void>((resolve) => {
@@ -355,12 +356,12 @@ it("detects stored corruption and rejects a duplicate trusted provider handle wi
     ...posted(r),
     taskId: taskId(0),
   }));
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "receipt_not_saved",
     ordinal: 1,
   });
   expect(state.post).toHaveBeenCalledTimes(2);
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   expect(state.post).toHaveBeenCalledTimes(2);
   await service.collect(scope, id, 0);
   await client.execute("UPDATE maps_observation_rows SET rank_absolute=5");
@@ -370,17 +371,17 @@ it("detects stored corruption and rejects a duplicate trusted provider handle wi
   await client.execute(
     "UPDATE maps_submission_receipts SET claim_id='11000000-0000-4000-8000-000000000099'",
   );
-  await expect(service.start(scope, id, billing)).rejects.toMatchObject({
+  await expect(queueScan(scope, id, billing)).rejects.toMatchObject({
     code: "CONFLICT",
   });
 });
 
 it("reads a receipt with its current claim when another Start completed after the scan read", async () => {
   const stale = await MapsScanService.read(scope, id);
-  await service.start(scope, id, billing);
+  await queueScan(scope, id, billing);
   const read = vi.spyOn(MapsScanService, "read");
   read.mockResolvedValueOnce(structuredClone(stale));
-  expect(await service.start(scope, id, billing)).toMatchObject({
+  expect(await queueScan(scope, id, billing)).toMatchObject({
     status: "queued",
   });
   read.mockResolvedValueOnce(structuredClone(stale));

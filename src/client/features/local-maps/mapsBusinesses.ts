@@ -39,7 +39,10 @@ export function mapsBusinesses(
         : null;
     if (identity)
       businesses.set(`${identity.kind}:${identity.value}`, {
-        name: result.title,
+        name:
+          result.title ??
+          businesses.get(`${identity.kind}:${identity.value}`)?.name ??
+          identity.value,
         identity,
       });
   }

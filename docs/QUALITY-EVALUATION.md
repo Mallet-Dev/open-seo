@@ -46,9 +46,15 @@ Discovery is not an E2E pass. Record whether a browser check used the complete a
 | Narrow screen              | Repeat exploration at a narrow viewport                      | Main page stays contained; necessary table scrolling remains inside its region; selected evidence remains available |
 | External map privacy       | Explore the default grid                                     | No street-tile request before explicit street-map activation                                                        |
 
-The following become executable with their corresponding workflow. They must not be counted as passed while the UI is missing:
+## Maps collection checks
 
-- Prepare a real Maps campaign, review effective settings and price, approve once, Start twice, collect and publish the same immutable run.
+The collection UI is implemented. Controlled full-application browser checks have exercised explicit approval, ordered submission, pending retrieval, completed publication, keyboard selection, deep-link reloads, blocked approval retry, unknown source times and narrow-screen controls. A receipt-write failure after simulated provider acceptance preserves a recovery download even when browser storage is blocked and a later status refresh fails. Navigating away during one held submission prevents later submissions. A known receipt with simulated billing uncertainty blocks further submissions while allowing retrieval.
+
+These checks use simulated provider and billing responses with disposable local D1 data. They do not qualify hosted billing or real-provider execution. An approval-request failure is distinct from an actual price change. Database and admission tests cover stale-price rejection; the changed-price browser scenario remains unexercised. Whole-request query measurements include the app entry, middleware and settled background work in the local authentication profile, not a production capacity claim.
+
+Broader executable outcome coverage remains to be added or qualified for the following journeys. Do not count a written spec, a component fixture or test discovery as a full-application E2E pass:
+
+- Prepare a Maps campaign with a controlled provider, review effective settings and price, approve once, Start twice, collect and publish the same immutable run.
 - Interrupt receipt persistence after a known provider submission. Show recovery evidence, hold later paid points and never repost the uncertain point.
 - Change project or organisation. No report, task, cache or draft leaks into the other scope.
 - Save keywords with keyboard focus, pending protection, failure, retry and return focus, while retaining the exact save payload.

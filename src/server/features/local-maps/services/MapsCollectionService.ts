@@ -62,9 +62,12 @@ function validateSubmission(saved: Scan, ordinal: number, input: Submission) {
     receipt,
   };
 }
-async function readReceipt(scope: MapsScope, saved: Scan, ordinal: number) {
+async function receiptFrom(
+  saved: Scan,
+  ordinal: number,
+  stored: Awaited<ReturnType<typeof repository.receipt>>,
+) {
   const point = pointAt(saved, ordinal);
-  const stored = await repository.receipt(scope, point.id);
   if (!stored) return null;
   // Read the claim and receipt together; another Start may have advanced this point.
   Object.assign(point, stored.claim);
@@ -111,6 +114,13 @@ async function readReceipt(scope: MapsScope, saved: Scan, ordinal: number) {
   )
     throw new AppError("CONFLICT", "Saved Maps receipt digest does not match");
   return { ...submission, recordedAt: h.recordedAt };
+}
+async function readReceipt(scope: MapsScope, saved: Scan, ordinal: number) {
+  return receiptFrom(
+    saved,
+    ordinal,
+    await repository.receipt(scope, pointAt(saved, ordinal).id),
+  );
 }
 async function saveReceipt(
   scope: MapsScope,
@@ -172,12 +182,12 @@ function validateObservation(
   pointAt(saved, ordinal);
   return evidence;
 }
-async function readObservation(
+async function observationFrom(
   saved: Scan,
   ordinal: number,
   receipt: NonNullable<Awaited<ReturnType<typeof readReceipt>>>,
+  stored: Awaited<ReturnType<typeof repository.observation>>,
 ) {
-  const stored = await repository.observation(pointAt(saved, ordinal).id);
   if (!stored) return null;
   const { header: h, rows, itemTypes } = stored;
   if (
@@ -204,6 +214,62 @@ async function readObservation(
     );
   return evidence;
 }
+async function readObservation(
+  saved: Scan,
+  ordinal: number,
+  receipt: NonNullable<Awaited<ReturnType<typeof readReceipt>>>,
+) {
+  return observationFrom(
+    saved,
+    ordinal,
+    receipt,
+    await repository.observation(pointAt(saved, ordinal).id),
+  );
+}
+async function read(scope: MapsScope, id: string) {
+  const saved = await MapsScanService.read(scope, id);
+  const bundle = await repository.scan(scope, id);
+  const collection = [];
+  for (let ordinal = 0; ordinal < saved.points.length; ordinal++) {
+    const point = saved.points[ordinal];
+    const header = bundle.receipts.find(
+      (item) => item.header.pointId === point.id,
+    );
+    const receipt = await receiptFrom(
+      saved,
+      ordinal,
+      header
+        ? {
+            ...header,
+            candidates: bundle.candidates.filter(
+              (item) => item.pointId === point.id,
+            ),
+          }
+        : null,
+    );
+    const observationHeader = bundle.observations.find(
+      (item) => item.pointId === point.id,
+    );
+    const observation = receipt
+      ? await observationFrom(
+          saved,
+          ordinal,
+          receipt,
+          observationHeader
+            ? {
+                header: observationHeader,
+                rows: bundle.rows.filter((item) => item.pointId === point.id),
+                itemTypes: bundle.itemTypes.filter(
+                  (item) => item.pointId === point.id,
+                ),
+              }
+            : null,
+        )
+      : null;
+    collection.push({ point, receipt, observation });
+  }
+  return { ...saved, collection };
+}
 async function publishObservation(
   saved: Scan,
   ordinal: number,
@@ -228,15 +294,16 @@ async function publishObservation(
     throw new AppError("CONFLICT", "Maps observation is not visible");
   return result;
 }
-async function start(
+async function startNext(
   scope: MapsScope,
   id: string,
   billing: BillingCustomerContext,
 ) {
   requireMapsBilling(scope, billing);
-  let saved = await MapsScanService.read(scope, id);
+  const progress = await read(scope, id);
+  let saved: Scan = progress;
   for (let ordinal = 0; ordinal < saved.points.length; ordinal++) {
-    const existing = await readReceipt(scope, saved, ordinal);
+    const existing = progress.collection[ordinal].receipt;
     if (existing) {
       if (existing.billingState === "confirmed") continue;
       return {
@@ -249,7 +316,8 @@ async function start(
     if (!claim) {
       saved = await MapsScanService.read(scope, id);
       const winner = await readReceipt(scope, saved, ordinal);
-      if (winner?.billingState === "confirmed") continue;
+      if (winner?.billingState === "confirmed")
+        return { status: "point_queued" as const, ordinal, recovery: null };
       return {
         status: "submission_unresolved" as const,
         ordinal,
@@ -297,6 +365,7 @@ async function start(
         ordinal,
         recovery: null,
       };
+    return { status: "point_queued" as const, ordinal, recovery: null };
   }
   return { status: "queued" as const, recovery: null };
 }
@@ -325,4 +394,9 @@ async function collect(scope: MapsScope, id: string, ordinal: number) {
   if (result.status !== "completed") return result;
   return publishObservation(saved, ordinal, receipt, result);
 }
-export const MapsCollectionService = { start, point: readPoint, collect };
+export const MapsCollectionService = {
+  startNext,
+  read,
+  point: readPoint,
+  collect,
+};

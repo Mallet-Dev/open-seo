@@ -2,6 +2,7 @@ import {
   mapsPointRank,
   type MapsRun,
   type MapsBusiness,
+  type MapsPointEvidence,
 } from "@/shared/local-maps";
 
 export function pointLabel(
@@ -9,7 +10,12 @@ export function pointLabel(
   index: number,
   business: MapsBusiness,
 ) {
-  const point = run.points[index];
+  return evidenceLabel(run.points[index], business);
+}
+export function evidenceLabel(
+  point: MapsPointEvidence,
+  business: MapsBusiness,
+) {
   const rank = mapsPointRank(point, business);
   if (rank !== null) return `Rank ${rank}`;
   if (point.status === "success") return "Not found in returned results";

@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
@@ -48,6 +48,77 @@ async function receipt(scope: MapsScope, pointId: string) {
     .where(eq(candidates.pointId, pointId))
     .orderBy(asc(candidates.ordinal));
   return { ...stored, candidates: items };
+}
+async function scan(scope: MapsScope, scanId: string) {
+  const capturedReceipts = await db
+    .select({
+      header: receipts,
+      claim: {
+        state: points.state,
+        claimId: points.claimId,
+        claimedAt: points.claimedAt,
+      },
+    })
+    .from(receipts)
+    .innerJoin(points, eq(points.id, receipts.pointId))
+    .innerJoin(scans, eq(scans.id, points.scanId))
+    .innerJoin(campaigns, eq(campaigns.id, scans.campaignId))
+    .where(
+      and(
+        eq(scans.id, scanId),
+        eq(campaigns.projectId, scope.projectId),
+        eq(campaigns.organizationId, scope.organizationId),
+      ),
+    );
+  const pointIds = capturedReceipts.map((item) => item.header.pointId);
+  if (!pointIds.length)
+    return {
+      receipts: capturedReceipts,
+      candidates: [],
+      observations: [],
+      rows: [],
+      itemTypes: [],
+    };
+  // Capture immutable parents before children so later publications cannot create a torn read.
+  const [savedCandidates, capturedObservations] = await Promise.all([
+    db
+      .select()
+      .from(candidates)
+      .where(inArray(candidates.pointId, pointIds))
+      .orderBy(asc(candidates.ordinal)),
+    db
+      .select()
+      .from(observations)
+      .where(inArray(observations.pointId, pointIds)),
+  ]);
+  const observationIds = capturedObservations.map((item) => item.pointId);
+  if (!observationIds.length)
+    return {
+      receipts: capturedReceipts,
+      candidates: savedCandidates,
+      observations: capturedObservations,
+      rows: [],
+      itemTypes: [],
+    };
+  const [savedRows, savedTypes] = await Promise.all([
+    db
+      .select()
+      .from(rows)
+      .where(inArray(rows.pointId, observationIds))
+      .orderBy(asc(rows.ordinal)),
+    db
+      .select()
+      .from(types)
+      .where(inArray(types.pointId, observationIds))
+      .orderBy(asc(types.ordinal)),
+  ]);
+  return {
+    receipts: capturedReceipts,
+    candidates: savedCandidates,
+    observations: capturedObservations,
+    rows: savedRows,
+    itemTypes: savedTypes,
+  };
 }
 async function saveReceipt(input: {
   pointId: string;
@@ -142,6 +213,7 @@ async function saveObservation(
   ]);
 }
 export const MapsCollectionRepository = {
+  scan,
   receipt,
   saveReceipt,
   observation,

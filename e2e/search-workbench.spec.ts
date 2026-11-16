@@ -15,12 +15,8 @@ async function openMaps(page: Page) {
   });
   if (await setup.isVisible())
     await setup.getByRole("button", { name: "Dismiss", exact: true }).click();
-  const example = page.getByRole("button", {
-    name: "Open invented example",
-    exact: true,
-  });
   await expect(page.getByRole("status")).toHaveCount(0);
-  if (await example.isVisible()) await example.click();
+  await page.getByRole("button", { name: "Open example", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Maps rank evidence" }),
   ).toBeVisible();

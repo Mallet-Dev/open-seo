@@ -1,3 +1,4 @@
+import { nextMapsPoint } from "./mapsPointNavigation";
 import { MapsEvidence } from "./MapsEvidence";
 import { MapsStreetMap } from "./MapsStreetMap";
 import { mapCoordinates } from "./mapCoordinates";
@@ -55,20 +56,9 @@ export function MapsWorkbench({
     east = Math.max(...longitudes),
     west = Math.min(...longitudes);
   const move = (index: number, key: string) => {
-    const current = run.spec.points[index];
-    const next = run.spec.points.findIndex(
-      (point) =>
-        point.row ===
-          current.row +
-            (key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0) &&
-        point.col ===
-          current.col +
-            (key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0),
-    );
-    if (next >= 0) {
-      setSelected(next);
-    }
-    return next >= 0 ? next : index;
+    const next = nextMapsPoint(run.spec.points, index, key);
+    if (next !== index) setSelected(next);
+    return next;
   };
   return (
     <section className="maps-workbench" aria-label="Maps rank evidence">
@@ -97,7 +87,12 @@ export function MapsWorkbench({
             {summary.top3}
             <small> points</small>
           </strong>
-          <p>{summary.sparse} sparse responses</p>
+          <p>
+            {summary.sparse}{" "}
+            {run.provenance === "collected"
+              ? "returned samples"
+              : "sparse responses"}
+          </p>
         </div>
       </div>
       <MapsBusinessComparison

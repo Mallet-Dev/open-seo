@@ -1,3 +1,5 @@
+import type { MapsScope } from "../repositories/MapsRepository";
+import type { BillingCustomerContext } from "@/server/billing/subscription";
 import type {
   MapsPointTask,
   MapsPostReceipt,
@@ -62,4 +64,16 @@ export function observation(
           },
         ],
   };
+}
+
+export async function queueScan(
+  scope: MapsScope,
+  id: string,
+  billing: BillingCustomerContext,
+) {
+  const { MapsCollectionService } = await import("./MapsCollectionService");
+  let result = await MapsCollectionService.startNext(scope, id, billing);
+  while (result.status === "point_queued")
+    result = await MapsCollectionService.startNext(scope, id, billing);
+  return result;
 }

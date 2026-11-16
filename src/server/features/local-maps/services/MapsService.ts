@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { sha256Hex } from "@/server/lib/audit/ids";
 import { AppError } from "@/server/lib/errors";
 import {
-  mapsBusinessSchema,
+  mapsCampaignInputSchema,
   mapsRunSchema,
   type MapsRun,
 } from "@/shared/local-maps";
@@ -10,16 +11,13 @@ import {
   type MapsScope,
 } from "../repositories/MapsRepository";
 
-export const mapsCampaignInputSchema = z
-  .object({
-    id: z.uuid(),
-    name: z.string().trim().min(1).max(200),
-    business: mapsBusinessSchema,
-  })
-  .strict();
+export { mapsCampaignInputSchema } from "@/shared/local-maps";
 export const mapsSaveInputSchema = z
   .object({ campaignId: z.uuid(), run: mapsRunSchema })
   .strict();
+export function mapsRunHash(campaignId: string, run: MapsRun) {
+  return sha256Hex(JSON.stringify({ campaignId, run }));
+}
 async function requireCampaign(scope: MapsScope, id: string) {
   const campaign = await repository.campaign(scope, id);
   if (!campaign)
@@ -51,25 +49,14 @@ async function save(
   scope: MapsScope,
   raw: z.infer<typeof mapsSaveInputSchema>,
 ) {
-  const input = mapsSaveInputSchema.parse(raw);
-  await requireCampaign(scope, input.campaignId);
-  // Collection has a separate metering and approval path. This local import
-  // boundary cannot relabel an invented dataset as a collected observation.
-  if (input.run.provenance !== "invented")
+  if (raw?.run?.provenance !== "invented")
     throw new AppError(
       "VALIDATION_ERROR",
       "Only invented-data imports are enabled",
     );
-  const hash = [
-    ...new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(JSON.stringify(input)),
-      ),
-    ),
-  ]
-    .map((value) => value.toString(16).padStart(2, "0"))
-    .join("");
+  const input = mapsSaveInputSchema.parse(raw);
+  await requireCampaign(scope, input.campaignId);
+  const hash = await mapsRunHash(input.campaignId, input.run);
   const checkSaved = async () => {
     const existing = await repository.read(scope, input.run.id);
     if (!existing) return false;
@@ -91,14 +78,16 @@ async function save(
 async function history(scope: MapsScope, campaignId: string) {
   await requireCampaign(scope, campaignId);
   return (await repository.history(scope, campaignId))
-    .map(({ run, observedFrom, observedTo }) => ({
+    .map(({ run, observedFrom, observedTo, observationCount, timedCount }) => ({
       ...run,
-      observedFrom,
-      observedTo,
+      observedFrom: observationCount === timedCount ? observedFrom : null,
+      observedTo: observationCount === timedCount ? observedTo : null,
     }))
     .toSorted(
       (a, b) =>
-        (b.observedFrom ?? "").localeCompare(a.observedFrom ?? "") ||
+        (b.observedFrom ?? b.createdAt).localeCompare(
+          a.observedFrom ?? a.createdAt,
+        ) ||
         b.createdAt.localeCompare(a.createdAt) ||
         b.id.localeCompare(a.id),
     );
@@ -108,9 +97,12 @@ async function read(scope: MapsScope, id: string): Promise<MapsRun> {
   if (!data)
     throw new AppError("NOT_FOUND", "Maps run not found in this project");
   const { saved, observations, evidence } = data;
-  return mapsRunSchema.parse({
+  const run = mapsRunSchema.parse({
     id: saved.id,
     provenance: saved.provenance,
+    ...(saved.scanRequestId === null
+      ? {}
+      : { scanRequestId: saved.scanRequestId }),
     spec: {
       query: saved.query,
       languageCode: saved.languageCode,
@@ -133,6 +125,14 @@ async function read(scope: MapsScope, id: string): Promise<MapsRun> {
           status: point.status,
           observedAt: point.observedAt,
           coverage: point.coverage,
+          ...(saved.provenance === "collected"
+            ? {
+                retrievedAt: point.retrievedAt,
+                providerObservedAt: point.providerObservedAt,
+                returnedItems: point.returnedItems,
+                nonBusinessItems: point.nonBusinessItems,
+              }
+            : {}),
           results: evidence
             .filter((item) => item.pointId === point.id)
             .map(({ result }) => ({
@@ -140,6 +140,13 @@ async function read(scope: MapsScope, id: string): Promise<MapsRun> {
               cid: result.cid,
               placeId: result.placeId,
               rank: result.rank,
+              ...(saved.provenance === "collected"
+                ? {
+                    ordinal: result.providerOrdinal,
+                    rankAbsolute: result.rankAbsolute,
+                    rankGroup: result.rankGroup,
+                  }
+                : {}),
             })),
         };
       if (point.status === "failed")
@@ -149,6 +156,26 @@ async function read(scope: MapsScope, id: string): Promise<MapsRun> {
       return { status: point.status };
     }),
   });
+  if ((await mapsRunHash(saved.campaignId, run)) !== saved.payloadHash)
+    throw new AppError("CONFLICT", "Saved Maps run digest does not match");
+  if (run.provenance === "collected") {
+    if (saved.scanRequestId !== saved.id)
+      throw new AppError(
+        "CONFLICT",
+        "Saved Maps run has no matching source scan",
+      );
+    const { mapsCollectedRun } = await import("./mapsCollectedRun");
+    const source = await mapsCollectedRun(scope, saved.scanRequestId);
+    if (
+      source.campaignId !== saved.campaignId ||
+      (await mapsRunHash(source.campaignId, source.run)) !== saved.payloadHash
+    )
+      throw new AppError(
+        "CONFLICT",
+        "Saved Maps run differs from its verified source evidence",
+      );
+  }
+  return run;
 }
 export const MapsService = {
   list: repository.list,

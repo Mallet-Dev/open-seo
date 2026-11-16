@@ -35,6 +35,12 @@ Engelbart's [1968 research](https://dougengelbart.org/content/view/140/) describ
 - Keep a consistent visual system. Use blue, orange and dark ink, readable contrast, intentional density and responsive layouts. Status must remain understandable without colour or motion.
 - Keep humans in control. Read-only exploration is easy; spending, public changes and destructive actions require the appropriate explicit action. Agents use the same scoped services and validation as the interface.
 
+## Current Maps workflow
+
+Campaigns can prepare a geographic request, review its settings and estimate, approve and start remaining points, check queued results, inspect individual evidence and publish a complete saved map. Campaign, scan and run selections have typed links that survive reloads. Pending, unknown submission, uncertain billing and missing source time remain explicit. Recovery references can be downloaded when receipt persistence fails. Saved runs retain the original returned business rows, including repeated identities, tied ranks and unavailable business names.
+
+The full application has been exercised with a simulated provider, simulated billing and a disposable local database. SQLite migration and actual PostgreSQL write/restart checks cover the storage changes. This establishes the exercised local boundaries, not live-provider, hosted-billing or production qualification. Automated browser specs and actual browser execution are recorded separately.
+
 ## Delivery sequence
 
 | Stage                     | Deliverable                                                                                                                         | Acceptance                                                                                                                                         |
