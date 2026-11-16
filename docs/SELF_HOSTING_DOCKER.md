@@ -39,7 +39,7 @@ git pull --ff-only
 docker compose up -d --build --wait
 ```
 
-Keep the printed previous revision with the archive. The backup command refuses to replace an existing archive. Choose a fresh filename for the next backup. Restart the original service with `docker compose up -d --wait` if you stop before updating.
+Keep the printed previous revision with the archive. The backup copies the application state directory, leaving generated build paths out of the archive. If you previously used `docker compose down`, run `docker compose create open-seo` with the original project name to reattach its volume before backing up. The backup command refuses to replace an existing archive. Choose a fresh filename for the next backup. Restart the original service with `docker compose up -d --wait` if you stop before updating.
 
 ## Restore and verify
 

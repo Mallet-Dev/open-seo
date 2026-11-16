@@ -32,7 +32,7 @@ case "$action" in
     trap 'rm -f "$tmp"' EXIT
     docker compose run --rm -T --no-deps --entrypoint sh open-seo -ec '
       test -d /app/.wrangler/state
-      tar -C /app/.wrangler -czf - .
+      tar -C /app/.wrangler -czf - state
     ' > "$tmp"
     tar -tzf "$tmp" > /dev/null
     # An existing backup must survive a repeated command.

@@ -9,6 +9,7 @@ restore_project="${source_project}-restore"
 mkdir "$tmp/app"
 git -C "$root" archive HEAD | tar -x -C "$tmp/app"
 cd "$tmp/app"
+unset COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_PROFILES
 export COMPOSE_PROJECT_NAME="$source_project" WRANGLER_SEND_METRICS=false
 # The disposable checkout contains no operator env file. Never inherit integrations.
 unset DATAFORSEO_API_KEY OPENROUTER_API_KEY OPENROUTER_MODEL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BETTER_AUTH_SECRET ALLOWED_HOST OPENSEO_TELEMETRY_ENABLED
