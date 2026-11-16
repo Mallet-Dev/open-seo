@@ -25,7 +25,9 @@ export function AuthenticatedAppLayout({
   banner?: React.ReactNode;
 }) {
   const location = useLocation();
-  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [drawerOpener, setDrawerOpener] =
+    React.useState<HTMLButtonElement | null>(null);
+  const drawerOpen = drawerOpener !== null;
   // On non-project pages (e.g. /settings) there's no projectId in the URL, so
   // derive one for the nav/switcher: prefer the last-visited project, else the
   // most recent. The whole app tree is client-only (see root ClientOnly), so we
@@ -85,10 +87,7 @@ export function AuthenticatedAppLayout({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileTopBar
-          drawerOpen={drawerOpen}
-          onOpenDrawer={() => setDrawerOpen(true)}
-        />
+        <MobileTopBar drawerOpen={drawerOpen} onOpenDrawer={setDrawerOpener} />
 
         <div className="flex min-h-0 flex-1 flex-col md:pt-2">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-tl-lg md:border-l md:border-t md:border-base-300">
@@ -111,9 +110,9 @@ export function AuthenticatedAppLayout({
       </div>
 
       <MobileSidebarDrawer
-        open={drawerOpen}
+        opener={drawerOpener}
         projectId={sidebarProjectId}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => setDrawerOpener(null)}
       />
 
       <GscReEngagementModal
@@ -129,7 +128,7 @@ function MobileTopBar({
   onOpenDrawer,
 }: {
   drawerOpen: boolean;
-  onOpenDrawer: () => void;
+  onOpenDrawer: (button: HTMLButtonElement) => void;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-base-300 bg-base-100 px-2 py-1.5 md:hidden">
@@ -139,7 +138,7 @@ function MobileTopBar({
         aria-label="Open navigation"
         aria-controls="workspace-navigation"
         aria-expanded={drawerOpen}
-        onClick={onOpenDrawer}
+        onClick={(event) => onOpenDrawer(event.currentTarget)}
       >
         <Menu className="h-5 w-5" />
       </button>

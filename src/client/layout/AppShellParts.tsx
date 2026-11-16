@@ -30,11 +30,11 @@ export function SeoApiStatusBanners({
 }
 
 export function MobileSidebarDrawer({
-  open,
+  opener,
   projectId,
   onClose,
 }: {
-  open: boolean;
+  opener: HTMLButtonElement | null;
   projectId: string | null;
   onClose: () => void;
 }) {
@@ -43,7 +43,7 @@ export function MobileSidebarDrawer({
   closeRef.current = onClose;
   useEffect(() => {
     const dialog = ref.current;
-    if (!dialog || !open) return;
+    if (!dialog || !opener) return;
     dialog.showModal();
     const desktop = window.matchMedia("(min-width: 48rem)");
     function resize() {
@@ -53,9 +53,10 @@ export function MobileSidebarDrawer({
     return () => {
       desktop.removeEventListener("change", resize);
       dialog.close();
+      if (opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [open]);
-  if (!open) return null;
+  }, [opener]);
+  if (!opener) return null;
   return (
     <dialog
       ref={ref}
