@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useForm } from "@tanstack/react-form";
 import {
   createFormValidationErrors,
@@ -83,9 +83,18 @@ export function useKeywordControlsForm(
     },
   });
 
+  // Sync the form when the URL or defaults change. Only replace the typed
+  // keywords when the keyword input itself changed: defaults such as the
+  // project location can arrive after the page loads, and must not erase
+  // text the user has already typed.
+  const syncedKeywordInput = useRef(input.keywordInput);
   useEffect(() => {
+    const keywordChanged = syncedKeywordInput.current !== input.keywordInput;
+    syncedKeywordInput.current = input.keywordInput;
     form.reset({
-      keyword: input.keywordInput,
+      keyword: keywordChanged
+        ? input.keywordInput
+        : form.getFieldValue("keyword"),
       locationCode: input.locationCode,
       resultLimit: input.resultLimit,
       mode: input.keywordMode,
