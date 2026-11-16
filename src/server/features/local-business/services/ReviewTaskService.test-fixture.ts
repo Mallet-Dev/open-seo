@@ -48,7 +48,7 @@ export const request = {
 export const id = "11000000-0000-4000-8000-000000000001";
 let directory: string;
 export let clients: ReturnType<typeof createClient>[];
-export let databases: ReturnType<typeof drizzle>[];
+let databases: ReturnType<typeof drizzle>[];
 export const call = <T>(fn: () => Promise<T>, index = 0) =>
   state.store.run(databases[index], fn);
 export function reopen() {

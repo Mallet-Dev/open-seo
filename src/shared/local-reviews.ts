@@ -38,7 +38,7 @@ export const reviewTaskStates = [
 
 const nullableText = z.string().nullable();
 const nullableNumber = z.number().finite().nonnegative().nullable();
-export const reviewEvidenceRowSchema = z
+const reviewEvidenceRowSchema = z
   .object({
     reviewId: nullableText,
     rank: nullableNumber,
@@ -89,7 +89,7 @@ export const reviewEvidenceSchema = z
   );
 export type ReviewEvidence = z.infer<typeof reviewEvidenceSchema>;
 
-export const REVIEW_PRICING_VERSION = "google-reviews-priority-2026-11-15";
+const REVIEW_PRICING_VERSION = "google-reviews-priority-2026-11-15";
 export const reviewCostQuoteSchema = z
   .object({
     requestId: z.uuid(),

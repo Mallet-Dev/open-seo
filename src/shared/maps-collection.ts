@@ -9,8 +9,7 @@ import {
   autumnSeoDataCreditsToUsd,
 } from "./billing";
 
-export const MAPS_TASK_SOURCE =
-  "dataforseo:serp/google/maps/task_post:normal:v1";
+const MAPS_TASK_SOURCE = "dataforseo:serp/google/maps/task_post:normal:v1";
 export const mapsScanInputSchema = z
   .object({
     query: z.string().trim().min(1).max(120),

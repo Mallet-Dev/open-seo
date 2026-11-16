@@ -53,12 +53,15 @@ function meter<I, T>(
     sections: DataforseoSections,
   ) => (input: I) => Promise<DataforseoApiResponse<T>>,
   defaultFeature?: CreditFeature,
-): (input: I & { creditFeature?: CreditFeature }) => Promise<T> {
+): (
+  input: I & { creditFeature?: CreditFeature; minimumCredits?: number },
+) => Promise<T> {
   return (input) =>
     meterDataforseoCall(
       customer,
       async () => pick(await loadDataforseoSections())(input),
       input.creditFeature ?? defaultFeature,
+      input.minimumCredits,
     );
 }
 
@@ -190,6 +193,7 @@ async function meterDataforseoCall<T>(
   customer: BillingCustomerContext,
   execute: () => Promise<DataforseoApiResponse<T>>,
   creditFeature?: CreditFeature,
+  minimumCredits?: number,
 ): Promise<T> {
   const isHostedMode = await isHostedServerAuthMode();
 
@@ -202,6 +206,7 @@ async function meterDataforseoCall<T>(
 
   const { monthlyRemaining } = await assertUsageCreditsAvailable(
     billingCustomer.id,
+    minimumCredits,
   );
 
   let result: DataforseoApiResponse<T>;

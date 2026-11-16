@@ -89,6 +89,7 @@ export const {
   rankSnapshots,
   organizationActivationState,
   projectActivationState,
+  backlinkRefreshAttempts,
   backlinkSnapshots,
   projectSearchHistory,
   projectContextSections,

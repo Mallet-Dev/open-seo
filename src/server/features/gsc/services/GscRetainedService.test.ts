@@ -90,7 +90,7 @@ beforeEach(async () => {
   state.calls = 0;
   state.failBatch = 0;
   state.db = new Proxy(database, {
-    get(target, key) {
+    get(target, key): unknown {
       if (key === "batch")
         return (...args: Parameters<typeof batch>) => {
           state.calls++;

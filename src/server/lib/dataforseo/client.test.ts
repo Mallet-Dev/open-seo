@@ -182,6 +182,18 @@ describe("meterDataforseoCall with split balances", () => {
     RAW_COST * SEO_DATA_COST_MARKUP * AUTUMN_SEO_DATA_CREDITS_PER_USD,
   );
 
+  it("refuses a priced call when combined positive balances are below its estimate", async () => {
+    setupHostedMode();
+    mockBalances(10, 20);
+    await expect(
+      createDataforseoClient(billingCustomer).backlinks.summary({
+        ...backlinksInput,
+        minimumCredits: 31,
+      }),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_CREDITS" });
+    expect(fetchBacklinksSummary).not.toHaveBeenCalled();
+  });
+
   it("deducts entirely from monthly when monthly has enough", async () => {
     setupHostedMode();
     mockBalances(5000, 3000);
