@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 const baseURL = process.env.OPENSEO_MAPS_FIXTURE_URL;
 if (!baseURL)
   throw Error(
-    "Use node e2e/maps-fixture/run.mjs to start the isolated fixture",
+    "Use pnpm exec tsx e2e/maps-fixture/run.ts to start the isolated fixture",
   );
 export default defineConfig({
   testDir: "..",

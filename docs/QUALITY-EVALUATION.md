@@ -60,14 +60,18 @@ The collection UI is implemented. Controlled full-application browser checks hav
 
 These checks use simulated provider and billing responses with disposable local D1 data. They do not qualify hosted billing or real-provider execution. An approval-request failure is distinct from an actual price change. Database and admission tests cover stale-price rejection; the changed-price browser scenario remains unexercised. Whole-request query measurements include the app entry, middleware and settled background work in the local authentication profile, not a production capacity claim.
 
-The controlled Maps journeys above now have executable specs. Broader outcome coverage remains to be added or qualified for the following journeys. Do not count a written spec, a component fixture or test discovery as a full-application E2E pass:
+The cross-feature spec `e2e/project-investigation.spec.ts` checks that a project retains its keyword research URL when returning from an AI prompt draft. The test intercepts the draft's server request, verifies that it waits for explicit submission and keeps the provider offline. Run this case with the normal E2E configuration.
 
-- Prepare a Maps campaign with a controlled provider, review effective settings and price, approve once, Start twice, collect and publish the same immutable run.
-- Interrupt receipt persistence after a known provider submission. Show recovery evidence, hold later paid points and never repost the uncertain point.
+A CI result for the selected commit establishes whether an automated browser case passed. Additional journeys that need separate evidence include:
+
 - Change project or organisation. No report, task, cache or draft leaks into the other scope.
 - Save keywords with keyboard focus, pending protection, failure, retry and return focus, while retaining the exact save payload.
 - Filter a first-party report and export CSV/JSON. Preserve the disclosed loaded-row scope, formula-safe text, missing values and original JSON precision.
 - Follow a page/date link from GSC into Analytics and return. Preserve context and drafts; do not refetch a paid AI report merely to reopen it.
+
+## Source-built Docker recovery
+
+On a Docker host with the locked project dependencies, Playwright browser and Node installed, run `sh scripts/test-selfhost-docker.sh` from a committed checkout with port 3001 free. The script builds an archive of that commit in a temporary directory. It starts a loopback container, checks health and private-file exclusions, and opens the fork's Maps example in a real browser. It cold-backs up the resulting data into a private archive, restores into a separate Compose volume, refuses a second restore over it and verifies the original campaign ID and name after restarting. It cleans up its own disposable projects. An image build or a fixture run alone does not exercise this recovery path.
 
 ## Accuracy oracle
 

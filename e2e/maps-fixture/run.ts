@@ -51,6 +51,7 @@ for (const key of [
   "SystemRoot",
   "WINDIR",
   "PLAYWRIGHT_CHANNEL",
+  "PLAYWRIGHT_BROWSERS_PATH",
 ])
   if (process.env[key] !== undefined) childEnv[key] = process.env[key];
 Object.assign(childEnv, {

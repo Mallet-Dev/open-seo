@@ -4,7 +4,7 @@ This document covers maintainer-only workflow notes that do not belong in the pu
 
 ## Release updates
 
-GitHub Releases are the main user-facing update channel for OpenSEO.
+Use the Mallet-Dev/open-seo repository for releases of this fork.
 
 - Ask interested users to watch the repo and enable release notifications.
 - Do not treat stars as a contact list; GitHub does not expose a way to message stargazers directly.
@@ -21,7 +21,7 @@ Useful variants:
 
 ```sh
 pnpm release:notes -- --from v0.0.1 --to HEAD
-pnpm release:notes -- --draft v0.0.2
+pnpm release:notes -- --draft v0.0.2 --repo Mallet-Dev/open-seo
 ```
 
 Supported inputs:
@@ -46,7 +46,7 @@ Recommended release flow:
 ```sh
 pnpm -s release:notes
 # edit and save the final copy in release-notes/v0.0.2.md
-gh release create v0.0.2 --target main --title v0.0.2 --notes-file release-notes/v0.0.2.md
+gh release create v0.0.2 --repo Mallet-Dev/open-seo --target main --title v0.0.2 --notes-file release-notes/v0.0.2.md
 ```
 
 For now, prefer patch releases while the project is still in rapid early development unless there is a clear reason to cut a minor or major release.
