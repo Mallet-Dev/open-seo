@@ -1,5 +1,11 @@
 # OpenSEO
 
+This development version extends [OpenSEO by every-app](https://github.com/every-app/open-seo). It is not an upstream release. The original [MIT licence](LICENSE) and attribution are retained.
+
+The workbench adds geographic rank evidence, first-party search/analytics reporting, source-aware comparisons and a blue/orange interface. The full collection and interaction workflows are still in development. See the [product roadmap](docs/PRODUCT-ROADMAP.md) and [quality evaluation](docs/QUALITY-EVALUATION.md) for scope and proof requirements. No general superiority over another SEO product is claimed.
+
+The upstream project's original overview and hosted-service links follow. Those links describe the upstream service, not a hosted service provided by this development version.
+
 > Open source alternative to Semrush and Ahrefs
 
 OpenSEO is an SEO tool for _the people_. If tools like Semrush or Ahrefs are too expensive or bloated, OpenSEO is a pay-as-you-go alternative that you actually control.
