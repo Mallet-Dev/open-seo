@@ -36,6 +36,7 @@ the crawler's same-origin filter drops. Run it as
 `vite build`). Also: `pnpm --filter badseo audit` fails with
 "Unknown option: 'recursive'" from the repo root — badseo is its own pnpm
 workspace, not a root workspace member; use `npx tsx badseo/scripts/run-audit.ts`.
+
 ## start.sh vs husked node_modules: pnpm "Already up to date" hides missing packages
 
 An interrupted `pnpm install` can leave husked package dirs (empty `bin/`, no
@@ -47,4 +48,3 @@ npx pnpm install --frozen-lockfile` (30s), then `./start.sh`.
 Note: the pnpm "Ignored build scripts" warning (esbuild, workerd, sharp) is
 benign here — the platform binaries ship as optional deps and all three esbuild
 versions plus both workerd builds run. Do not run `pnpm approve-builds` for it.
-

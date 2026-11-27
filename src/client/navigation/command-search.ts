@@ -26,12 +26,7 @@ export const TOOL_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     "search demand",
   ],
   "/p/$projectId/saved": ["bookmarks", "keyword list", "shortlist"],
-  "/p/$projectId/rank-tracking": [
-    "positions",
-    "rankings",
-    "serp",
-    "tracker",
-  ],
+  "/p/$projectId/rank-tracking": ["positions", "rankings", "serp", "tracker"],
   "/p/$projectId/performance": [
     "google analytics",
     "ga4",
@@ -76,7 +71,10 @@ function normalise(value: string): string {
  * Score one entry for a query. Higher is better; null means no match.
  * Label prefix beats label word beats group/keyword matches.
  */
-export function scoreCommand(entry: CommandEntry, query: string): number | null {
+export function scoreCommand(
+  entry: CommandEntry,
+  query: string,
+): number | null {
   const terms = normalise(query).split(" ").filter(Boolean);
   if (terms.length === 0) return 0;
 
@@ -114,7 +112,11 @@ export function rankCommands<T extends CommandEntry>(
   };
 
   const scored = entries
-    .map((entry, order) => ({ entry, order, score: scoreCommand(entry, query) }))
+    .map((entry, order) => ({
+      entry,
+      order,
+      score: scoreCommand(entry, query),
+    }))
     .filter(
       (item): item is { entry: T; order: number; score: number } =>
         item.score !== null,

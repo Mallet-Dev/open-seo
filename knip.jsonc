@@ -52,5 +52,8 @@
     // Tailwindcss used via @tailwindcss/vite plugin
     "tailwindcss",
     "daisyui",
+    // Bundled fonts, imported from src/client/styles/app.css
+    "@fontsource-variable/inter",
+    "@fontsource-variable/montserrat",
   ],
 }
