@@ -57,9 +57,14 @@ export function mapsGridMetrics(
 export type MapsRival = MapsGridMetrics & {
   key: string;
   name: string;
+  /** No title was returned, so `name` is a placeholder and the identity
+   *  is the only way to tell this business apart. */
+  nameMissing: boolean;
   identity: MapsBusiness;
   tracked: boolean;
 };
+
+const NO_NAME = "Business name unavailable";
 
 /** Every business returned in the scan, ranked the way a searcher sees the
  *  area: most map-pack points first, then most points found, then better
@@ -73,7 +78,8 @@ export function mapsRivals(
   return [...businesses]
     .map(([key, value]) => ({
       key,
-      name: value.name,
+      name: value.name === value.identity.value ? NO_NAME : value.name,
+      nameMissing: value.name === value.identity.value,
       identity: value.identity,
       tracked: trackedAliases.has(key),
       ...mapsGridMetrics(run, value.identity),

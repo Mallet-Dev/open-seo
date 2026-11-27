@@ -29,3 +29,16 @@ it("ranks businesses by top-3 points and always keeps the tracked one", () => {
     { name: "Northline Tile", top3: 5 },
   ]);
 });
+
+it("names a business returned without a title as unavailable, never by its ID", () => {
+  const unnamed = mapsFixture("11000000-0000-4000-8000-000000000001", false);
+  for (const point of unnamed.points)
+    if (point.status === "success")
+      for (const result of point.results)
+        if (result.cid === "example-atlas") result.title = null;
+  expect(
+    mapsRivals(unnamed, tracked, "Northline Tile").find(
+      (rival) => rival.identity.value === "example-atlas",
+    ),
+  ).toMatchObject({ name: "Business name unavailable", nameMissing: true });
+});

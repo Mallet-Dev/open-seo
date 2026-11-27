@@ -58,6 +58,12 @@ export function MapsRivals({
                   <th scope="row">
                     <button type="button" onClick={() => onShow(rival)}>
                       {rival.name}
+                      {rival.nameMissing && (
+                        <small>
+                          {rival.identity.kind === "cid" ? "CID" : "Place ID"}{" "}
+                          {rival.identity.value}
+                        </small>
+                      )}
                       {rival.tracked && <span className="maps-you">You</span>}
                     </button>
                   </th>

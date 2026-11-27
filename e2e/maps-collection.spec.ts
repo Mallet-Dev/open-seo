@@ -148,12 +148,12 @@ test.describe("Controlled Maps collection", () => {
     ).toContainText("Point 1.2");
     await publish.click();
     const saved = page.getByRole("region", { name: "Maps rank evidence" });
-    await expect(saved).toContainText("9 returned samples");
+    await expect(saved).toContainText("Found in this area9 / 9");
     await expect(saved).toContainText("Business name unavailable");
     await expect(saved).toContainText("Northline repeated source row");
     const link = page.url();
     await page.reload();
-    await expect(saved).toContainText("9 returned samples");
+    await expect(saved).toContainText("Found in this area9 / 9");
     expect(page.url()).toBe(link);
     expect((await metrics(request)).posts).toBe(9);
     expect((await metrics(request)).gets).toBe(18);
