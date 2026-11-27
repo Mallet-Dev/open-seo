@@ -10,6 +10,8 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-16, relayed by the coordinator: "Lets also keep the openseo build moving from where i left off last as well"
 - 2026-11-16, relayed by the coordinator: "Lets also do all your recommendations" (approved the migration recommendations: canonical checkout, retire empty worktrees, continue the design correction).
 - Design correction (Mallet brand colours, more meaningful navigation and pages, competitor-informed UX): his exact words were not found. The Codex handover and the coordinator cite it second hand.
+- 2026-11-27, in this chat: "Lets finish the openseo changes we were making before when I was working with codex."
+- 2026-11-27, in this chat: "Okay then let us continue and plan and build this further to be the ultimate tool and a true competitor to the top tools out there and comprehensive and works best with and SEO's mind and truly helps making the best decisions and optimizing and tracking and understanding and insights and everything so we can allow both the human and the agents using it to have a full picture on visibility and seo and all tracking and everything and anything we can build or that is useful or that is possible with the dataforseo api then we should plan and propose and build it and ensure good answers and results. Design and experience need to be very exceptional as well"
 - 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4: each owner keeps its own STATE.md in its repo.
 
 ## Decisions
@@ -23,6 +25,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-25: STATE.md is committed in this repo. Why: Taza's memory-audit pick 4.
 
 ## Open requests
+- Full SEO platform plan and build (board row `openseo-ultimate`) | status: research running (app inventory, DataForSEO catalogue, competitor map in `output/openseo-roadmap-20261127/`), then a ranked roadmap page for Taza's picks, then build slice by slice | asked 2026-11-27
 - Overview decision layer: top-line clicks, impressions, rank and map numbers with drill-down | status: unconfirmed, the 16 Nov note lists it as the next slice | asked 2026-11-16
 - Competitor-informed Maps grid review using Local Falcon evidence | status: not started (unconfirmed) | asked 2026-11-16
 - Factory's reported duplicate overview load | status: not started (unconfirmed) | reported 2026-11-16
