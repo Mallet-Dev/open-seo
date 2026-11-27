@@ -12,6 +12,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - Design correction (Mallet brand colours, more meaningful navigation and pages, competitor-informed UX): his exact words were not found. The Codex handover and the coordinator cite it second hand.
 - 2026-11-27, in this chat: "Lets finish the openseo changes we were making before when I was working with codex."
 - 2026-11-27, in this chat: "Okay then let us continue and plan and build this further to be the ultimate tool and a true competitor to the top tools out there and comprehensive and works best with and SEO's mind and truly helps making the best decisions and optimizing and tracking and understanding and insights and everything so we can allow both the human and the agents using it to have a full picture on visibility and seo and all tracking and everything and anything we can build or that is useful or that is possible with the dataforseo api then we should plan and propose and build it and ensure good answers and results. Design and experience need to be very exceptional as well"
+- 2026-11-27, in this chat, answering the three roadmap picks (slice order, a $2 provider pilot at slice 2, publishing local `main` to the public `Mallet-Dev/open-seo` after each slice passes its tests): "Yes, all three"
 - 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4: each owner keeps its own STATE.md in its repo.
 
 ## Decisions
@@ -28,14 +29,13 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-27: The overview and Search Performance share one query key (`searchPerformanceReportQuery`), so the Search Console report loads once. This was the cause of the duplicate overview load.
 
 ## Open requests
-- Full SEO platform plan and build (board row `openseo-ultimate`) | status: roadmap page published, waiting on his three picks; slice 1 built and committed locally, not pushed | asked 2026-11-27
+- Full SEO platform plan and build (board row `openseo-ultimate`) | status: picks answered 27 Nov (yes to all three); slice 1 done; slice 2 (Maps grid v2) in progress | asked 2026-11-27
 - Overview decision layer: top-line clicks, impressions, rank and map numbers with drill-down | status: done locally as slice 1, the "This week" brief on the overview plus the `get_project_brief` MCP tool. Proof: `output/openseo-roadmap-20261127/slice1/`. Verified with sample data in a test browser only; real data needs a live rank check, audit and working Search Console | asked 2026-11-16
 - Competitor-informed Maps grid review using Local Falcon evidence | status: not started (unconfirmed) | asked 2026-11-16
 - Factory's reported duplicate overview load | status: fixed locally (shared query key); the overview now makes one Search Console report request | reported 2026-11-16
 - Retire 15 local branches with unpushed commits (the coordinator's loose-ends scan, 20 Nov) | status: done. All 15 were already in `workbench` by content and are renamed `archive/...`; `loose_ends.py --no-prs --repo-roots projects/open-seo` lists no open-seo branches | 2026-11-20
 
 ## Waiting on Taza
-- Three picks on the roadmap page (board row `openseo-ultimate`): 1) slice order, 2) a $2 provider pilot at slice 2, 3) publishing local `main` (including slice 1) to the public `Mallet-Dev/open-seo` after each slice. Recommended: yes to all three.
 - Tailscale Serve is disabled on his tailnet. Enable it in the admin console (DNS and HTTPS settings) for a secure preview link. Until then the preview used the Tailscale IP on port 3102.
 
 ## In flight
