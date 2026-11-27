@@ -1,6 +1,6 @@
 # OpenSEO STATE
 
-Updated: 2026-11-25 by the OpenSEO owner chat (first built 2026-11-23 from the 19 Nov owner note, git and chat history). Repo: `/Users/firstlast/Documents/AI_Workspace/projects/open-seo` (`Mallet-Dev/open-seo`, public). Owner chat: OpenSEO owner (Claude, since 16 Nov 2026).
+Updated: 2026-11-27 by the OpenSEO owner chat (first built 2026-11-23 from the 19 Nov owner note, git and chat history). Repo: `/Users/firstlast/Documents/AI_Workspace/projects/open-seo` (`Mallet-Dev/open-seo`, public). Owner chat: OpenSEO owner (Claude, since 16 Nov 2026).
 
 ## Goal
 Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankings, Maps grid, Search Console, competitors). Done for now: the fork is published, CI is green, Mallet brand and navigation are applied, and an overview page with decision numbers is built.
@@ -18,6 +18,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-16: Montserrat and Inter are bundled in the app, so users never call Google Fonts. A Cmd K or Ctrl K command palette is added. Why: the Mallet guide sets these fonts, bundling avoids a third-party request, and the palette finds tools by the job ("clicks", "map pack") instead of the internal name.
 - 2026-11-16: The local database was 6 migrations behind. It was backed up, then migrated. Backup: `output/claude-migration-20261116/projects/openseo-local-state-backup-20261116`.
 - 2026-11-19: Old local branches were renamed to `archive/...`, nothing deleted. Old `main` is `archive/main-local-20261023`. `workbench` was rebuilt so `start.sh`, `status.sh` and `stop.sh` are not committed (kept on disk, in `.git/info/exclude`). Why: `start.sh` runs `kill -9` on port 3001 (Hermes) and hardcodes a local path. Pre-split branch: `archive/workbench-with-local-scripts-20261119`.
+- 2026-11-27: GitHub default branch is now `main`. Taza created it himself at `61df2f3b`, the commit that was already live on `workbench`, so nothing new was published. The coordinator confirmed the default branch. Local `main` tracks `origin/main` and is the working branch. `workbench` is kept (rename to `archive/workbench` if it goes stale, never delete). Why: repo cleanup item 4, Taza 27 Nov: "Repo cleanup: Yes, all of it". The Docker and sourcemap publish workflows only run on the upstream repos, so a push to `main` only starts CI.
 - 2026-11-16: Live provider use, hosted deployment and production-readiness claims need their own approval. None given. The local preview runs with a dummy DataForSEO key. Why: no paid credits without a recorded yes. Source: owner note.
 - 2026-11-25: STATE.md is committed in this repo. Why: Taza's memory-audit pick 4.
 
@@ -28,7 +29,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - Retire 15 local branches with unpushed commits (the coordinator's loose-ends scan, 20 Nov) | status: done. All 15 were already in `workbench` by content and are renamed `archive/...`; `loose_ends.py --no-prs --repo-roots projects/open-seo` lists no open-seo branches | 2026-11-20
 
 ## Waiting on Taza
-- Push yes: publish `workbench` 335f04d8, 2f7ca55a, 79ef24bb to `Mallet-Dev/open-seo`. The repo is public, so a push is a publication. Recommended: yes. The local scripts are already excluded.
+- Push yes: publish `main` 335f04d8, 2f7ca55a, 79ef24bb and the STATE.md commit to `Mallet-Dev/open-seo` `main`. The repo is public, so a push is a publication. Recommended: yes. The local scripts are already excluded.
 - Tailscale Serve is disabled on his tailnet. Enable it in the admin console (DNS and HTTPS settings) for a secure preview link. Until then the preview used the Tailscale IP on port 3102.
 
 ## In flight
@@ -36,10 +37,10 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - The `openseo` MCP is connected in Claude sessions. Other chats used it on 22 Nov for a read-only Maps audit of the Mallet profile. Nothing was changed on the profile.
 
 ## Branch
-`workbench` | local ahead of `origin/workbench` by 3 commits, not pushed | no PR | working tree clean apart from this file at 2026-11-25. Published head is `61df2f3b`. Last rebuilt 2026-11-19, age about 6 days.
+`main` (tracks `origin/main`, the GitHub default) | local ahead by 5 commits including this update, not pushed | no PR | checked 2026-11-27. Published head of `main` and `workbench` is `61df2f3b`. Local `workbench` is kept at the earlier commit and is not used for new work.
 
 ## Next
-1. Get Taza's yes, then push the 3 `workbench` commits. Check status, remotes, diff and CI first.
+1. Get Taza's yes, then push the local `main` commits. Check status, remotes, diff and CI first.
 2. Build the overview decision layer, then the Local Falcon-informed Maps grid review.
 3. Look into the duplicate overview load Factory reported.
 4. After any change: type check, lint, unit tests (1,347 passed on 16 Nov) and the rendered UI in light and dark.
