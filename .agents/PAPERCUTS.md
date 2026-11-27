@@ -48,3 +48,5 @@ npx pnpm install --frozen-lockfile` (30s), then `./start.sh`.
 Note: the pnpm "Ignored build scripts" warning (esbuild, workerd, sharp) is
 benign here — the platform binaries ship as optional deps and all three esbuild
 versions plus both workerd builds run. Do not run `pnpm approve-builds` for it.
+
+- 2026-11-27: The Maps page throws "crypto.randomUUID is not a function" when the dev server is opened over plain HTTP on a Tailscale IP, because browsers expose `randomUUID` only on secure origins (HTTPS or localhost). Preview over loopback or Tailscale Serve (HTTPS) until the client stops depending on it.

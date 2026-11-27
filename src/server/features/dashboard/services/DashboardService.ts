@@ -1,3 +1,5 @@
+import { MapsTrendService } from "@/server/features/local-maps/services/MapsTrendService";
+import type { MapsScanPoint } from "@/shared/maps-metrics";
 import { AppError } from "@/server/lib/errors";
 import type { BriefRankMover } from "@/shared/project-brief";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
@@ -84,7 +86,16 @@ export type DashboardBacklinkSummary = {
   stale: boolean;
 };
 
+type DashboardMapsSummary = {
+  campaignId: string;
+  name: string;
+  latest: MapsScanPoint;
+  /** The scan before, only when its settings match the latest. */
+  previous: MapsScanPoint | null;
+};
+
 type DashboardOverview = {
+  maps: DashboardMapsSummary[];
   rank: DashboardRankSummary | null;
   audit: DashboardAuditSummary | null;
   backlinks: DashboardBacklinkSummary | null;
@@ -136,23 +147,54 @@ async function getActivation(input: {
   };
 }
 
+// A Maps read failure (for example a digest conflict) must not hide the rest
+// of the overview; the brief then reports Maps as missing.
+async function getMapsSummary(
+  projectId: string,
+  organizationId: string,
+): Promise<DashboardMapsSummary[]> {
+  try {
+    const trends = await MapsTrendService.latestCollected({
+      projectId,
+      organizationId,
+    });
+    return trends.map((trend) => {
+      const latest = trend.scans.at(-1)!;
+      const before = trend.scans.at(-2);
+      return {
+        campaignId: trend.campaignId,
+        name: trend.name,
+        latest,
+        previous: latest.comparable && before ? before : null,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 async function getOverview(input: {
   projectId: string;
+  organizationId: string;
   domain: string | null;
 }): Promise<DashboardOverview> {
-  const [rank, audit, backlinks, lastAttempt, hosted] = await Promise.all([
-    getRankSummary(input.projectId),
-    getAuditSummary(input.projectId),
-    getBacklinkSummary(input.projectId, input.domain),
-    input.domain
-      ? BacklinkSnapshotRepository.lastAttempt(input.projectId, input.domain)
-      : null,
-    isHostedServerAuthMode(),
-  ]);
+  const [maps, rank, audit, backlinks, lastAttempt, hosted] = await Promise.all(
+    [
+      getMapsSummary(input.projectId, input.organizationId),
+      getRankSummary(input.projectId),
+      getAuditSummary(input.projectId),
+      getBacklinkSummary(input.projectId, input.domain),
+      input.domain
+        ? BacklinkSnapshotRepository.lastAttempt(input.projectId, input.domain)
+        : null,
+      isHostedServerAuthMode(),
+    ],
+  );
   const nextAttemptMs = lastAttempt
     ? Date.parse(lastAttempt) + SNAPSHOT_MAX_AGE_MS
     : 0;
   return {
+    maps,
     rank,
     audit,
     backlinks,

@@ -59,6 +59,8 @@ export function MapsPage({ projectId }: { projectId: string }) {
           ) : m.shownView === "map" && m.current.data ? (
             <MapsWorkbench
               key={m.selected.id}
+              projectId={projectId}
+              campaignId={m.selected.id}
               run={m.current.data}
               previous={m.previous.data ?? null}
               name={m.selected.name}

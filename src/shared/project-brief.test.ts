@@ -14,6 +14,7 @@ function input(overrides: Partial<BriefInput> = {}): BriefInput {
     audit: null,
     backlinks: null,
     searchConsole: null,
+    maps: [],
     ...overrides,
   };
 }
@@ -79,6 +80,7 @@ describe("buildProjectBrief", () => {
       searchConsole: "missing",
       audit: "missing",
       backlinks: "fresh",
+      maps: "missing",
     });
   });
 

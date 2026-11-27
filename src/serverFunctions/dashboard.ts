@@ -24,6 +24,7 @@ export const getDashboardOverview = createServerFn({ method: "POST" })
   .handler(({ context }) =>
     DashboardService.getOverview({
       projectId: context.projectId,
+      organizationId: context.organizationId,
       domain: context.project.domain,
     }),
   );

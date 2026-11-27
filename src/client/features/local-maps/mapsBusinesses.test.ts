@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { mapsBusinesses } from "./mapsBusinesses";
+import { mapsBusinesses } from "@/shared/maps-businesses";
 import { mapsFixture } from "./mapsFixture";
 
 it("excludes the tracked business's co-returned CID from place-ID competitors without matching names", () => {

@@ -25,6 +25,11 @@ const SETUP_STEP: Record<BriefSourceKey, SetupStep> = {
     stale: "Refresh the backlink snapshot",
     why: "Shows linking sites gained and lost since the last snapshot.",
   },
+  maps: {
+    missing: "Run a Maps grid scan",
+    stale: "Run a fresh Maps grid scan",
+    why: "Shows where on the map you appear in the top 3, and which rival beats you there.",
+  },
 };
 
 function SetupLink({
@@ -59,6 +64,12 @@ function SetupLink({
     case "backlinks":
       return (
         <Link to="/p/$projectId/backlinks" {...props}>
+          {children}
+        </Link>
+      );
+    case "maps":
+      return (
+        <Link to="/p/$projectId/maps" {...props}>
           {children}
         </Link>
       );

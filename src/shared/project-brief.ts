@@ -9,13 +9,21 @@
  * "missing", never as an empty list of problems.
  */
 
+import {
+  mapsActions,
+  mapsWins,
+  pct,
+  type BriefMapsCampaign,
+} from "@/shared/project-brief-maps";
+
 export type BriefPriority = "high" | "medium" | "low";
 
 export type BriefSourceKey =
   | "rankings"
   | "searchConsole"
   | "audit"
-  | "backlinks";
+  | "backlinks"
+  | "maps";
 
 export type BriefCoverage = {
   source: BriefSourceKey;
@@ -32,7 +40,9 @@ export type BriefAction = {
     | "striking_distance"
     | "audit_critical"
     | "links_lost"
-    | "clicks_down";
+    | "clicks_down"
+    | "maps_share_down"
+    | "maps_rival_ahead";
   priority: BriefPriority;
   title: string;
   evidence: string;
@@ -69,6 +79,8 @@ export type BriefRankMover = {
 
 export type BriefInput = {
   now: Date;
+  /** Latest real Maps grid scan per campaign; invented examples excluded. */
+  maps: BriefMapsCampaign[];
   rank: {
     trackedKeywords: number;
     lastCheckedAt: string | null;
@@ -110,6 +122,8 @@ const STALE_AFTER_DAYS = {
   searchConsole: 6,
   audit: 31,
   backlinks: 31,
+  // Weekly scans plus a week of grace.
+  maps: 15,
 };
 const PRIORITY_WEIGHT: Record<BriefPriority, number> = {
   high: 3,
@@ -273,7 +287,7 @@ function clicksDownActions(input: BriefInput): BriefAction[] {
   if (!gsc || gsc.prevClicks < 20) return [];
   const change = (gsc.clicks - gsc.prevClicks) / gsc.prevClicks;
   if (change > -0.2) return [];
-  const pct = Math.round(Math.abs(change) * 100);
+  const drop = Math.round(Math.abs(change) * 100);
   return [
     {
       id: "clicks_down",
@@ -282,7 +296,7 @@ function clicksDownActions(input: BriefInput): BriefAction[] {
         change <= -0.35 || gsc.prevClicks - gsc.clicks >= HIGH_CLICKS
           ? "high"
           : "medium",
-      title: `Search clicks are down ${pct}% compared with the previous 28 days`,
+      title: `Search clicks are down ${drop}% compared with the previous 28 days`,
       evidence: `${gsc.clicks.toLocaleString("en-CA")} clicks against ${gsc.prevClicks.toLocaleString("en-CA")}. Find the pages and queries that lost the most.`,
       clicksAtStake: gsc.prevClicks - gsc.clicks,
       source: "searchConsole",
@@ -363,6 +377,7 @@ export function buildProjectBrief(input: BriefInput): ProjectBrief {
     ...strikingActions(input),
     ...auditActions(input),
     ...backlinkActions(input),
+    ...mapsActions(input.maps),
   ]
     .toSorted((a, b) => actionScore(b) - actionScore(a))
     .slice(0, MAX_ACTIONS);
@@ -412,7 +427,25 @@ export function buildProjectBrief(input: BriefInput): ProjectBrief {
           : "Snapshot saved",
       missingDetail: "No snapshot yet",
     }),
+    coverageFor(now, {
+      source: "maps",
+      label: "Maps grid",
+      // The oldest campaign decides freshness, so one stale grid shows.
+      asOf:
+        input.maps
+          .map((c) => c.latest.observedAt)
+          .toSorted((a, b) => (a ?? "").localeCompare(b ?? ""))[0] ?? null,
+      present: input.maps.length > 0,
+      detail: input.maps
+        .map((c) => `"${c.query}" ${pct(c.latest.top3Share)} in the top 3`)
+        .join(", "),
+      missingDetail: "No real grid scan yet",
+    }),
   ];
 
-  return { actions, wins: rankWins(input), coverage };
+  return {
+    actions,
+    wins: [...rankWins(input), ...mapsWins(input.maps)],
+    coverage,
+  };
 }

@@ -1,5 +1,6 @@
 import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
 import type { BriefInput, BriefRankMover } from "@/shared/project-brief";
+import type { BriefMapsScan } from "@/shared/project-brief-maps";
 
 /** Map the overview payload and the Search Console overview to brief input.
  *  Shared so the page and the MCP tool cannot drift. */
@@ -17,6 +18,13 @@ export function toBriefInput(
       criticalIssues: { issueType: string; pages: number }[];
     } | null;
     backlinks: BriefInput["backlinks"];
+    /** Optional so a payload from before Maps joined the brief still reads. */
+    maps?: {
+      campaignId: string;
+      name: string;
+      latest: BriefMapsScan & { query: string };
+      previous: BriefMapsScan | null;
+    }[];
   },
   searchConsole:
     | {
@@ -46,6 +54,7 @@ export function toBriefInput(
       })),
     },
     backlinks: overview.backlinks,
+    maps: (overview.maps ?? []).map((m) => ({ ...m, query: m.latest.query })),
     searchConsole:
       searchConsole && searchConsole.connected
         ? {

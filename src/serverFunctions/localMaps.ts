@@ -3,6 +3,7 @@ import { AppError } from "@/server/lib/errors";
 import { MapsScanService } from "@/server/features/local-maps/services/MapsScanService";
 import { MapsCollectionService } from "@/server/features/local-maps/services/MapsCollectionService";
 import { MapsPublicationService } from "@/server/features/local-maps/services/MapsPublicationService";
+import { MapsTrendService } from "@/server/features/local-maps/services/MapsTrendService";
 import { MapsRepository } from "@/server/features/local-maps/repositories/MapsRepository";
 import {
   mapsScanInputSchema,
@@ -34,6 +35,12 @@ export const getMapsHistory = createServerFn({ method: "POST" })
   .validator(projectInput.extend({ campaignId: z.uuid() }))
   .handler(({ context, data }) =>
     MapsService.history(context, data.campaignId),
+  );
+export const getMapsTrend = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(projectInput.extend({ campaignId: z.uuid() }))
+  .handler(({ context, data }) =>
+    MapsTrendService.trend(context, data.campaignId),
   );
 export const getMapsRun = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)

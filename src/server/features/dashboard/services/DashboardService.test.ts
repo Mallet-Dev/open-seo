@@ -56,7 +56,7 @@ const bill = {
   userEmail: "u@example.test",
   organizationId: "org",
 };
-const scope = { projectId: "p", domain: "a.example.com" };
+const scope = { projectId: "p", organizationId: "o", domain: "a.example.com" };
 const fetcher = vi.fn<typeof fetch>();
 const pendingRefreshes = new Set<Promise<unknown>>();
 function refresh(

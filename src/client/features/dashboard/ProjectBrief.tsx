@@ -31,6 +31,7 @@ const SOURCE_LABEL = {
   searchConsole: "Search Console",
   audit: "Site audit",
   backlinks: "Backlinks",
+  maps: "Maps grid",
 } as const;
 
 function ActionLink({
@@ -77,6 +78,22 @@ function ActionLink({
           {children}
         </Link>
       );
+    case "maps_share_down":
+    case "maps_rival_ahead": {
+      const campaignId =
+        new URLSearchParams(action.path.split("?")[1]).get("campaignId") ??
+        undefined;
+      return (
+        <Link
+          to="/p/$projectId/maps"
+          params={{ projectId }}
+          search={{ campaignId, mapsView: "map" }}
+          className={className}
+        >
+          {children}
+        </Link>
+      );
+    }
     case "links_lost":
       return (
         <Link

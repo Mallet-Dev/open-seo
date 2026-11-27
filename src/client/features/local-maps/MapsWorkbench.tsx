@@ -3,25 +3,31 @@ import { MapsEvidence } from "./MapsEvidence";
 import { MapsStreetMap } from "./MapsStreetMap";
 import { mapCoordinates } from "./mapCoordinates";
 import { pointTone } from "./mapsPointTone";
-import { mapsBusinesses } from "./mapsBusinesses";
-import { MapsBusinessComparison } from "./MapsBusinessComparison";
+import { mapsBusinesses } from "@/shared/maps-businesses";
+import { MapsScorecard } from "./MapsScorecard";
+import { MapsRivals } from "./MapsRivals";
+import { MapsTrend } from "./MapsTrend";
+import { mapsGridMetrics, mapsRivals } from "@/shared/maps-metrics";
 import { pointLabel } from "./mapsPointLabel";
 import { useMemo, useRef, useState } from "react";
 import { Compass, Minus, X } from "lucide-react";
 import {
   compareMapsRuns,
   mapsPointRank,
-  mapsRunSummary,
   type MapsBusiness,
   type MapsRun,
 } from "@/shared/local-maps";
 
 export function MapsWorkbench({
+  projectId,
+  campaignId,
   run,
   previous,
   name,
   business,
 }: {
+  projectId: string;
+  campaignId: string;
   run: MapsRun;
   previous: MapsRun | null;
   name: string;
@@ -42,7 +48,8 @@ export function MapsWorkbench({
   const isTracked = trackedAliases.has(`${selection.kind}:${selection.value}`);
   const view = isTracked ? business : selection;
   const viewName = isTracked ? name : selectionName;
-  const summary = mapsRunSummary(run, view);
+  const metrics = mapsGridMetrics(run, view);
+  const rivals = mapsRivals(run, business, name);
   const comparison = previous ? compareMapsRuns(previous, run, view) : null;
   if (!businesses.has(`${view.kind}:${view.value}`))
     businesses.set(`${view.kind}:${view.value}`, {
@@ -62,45 +69,22 @@ export function MapsWorkbench({
   };
   return (
     <section className="maps-workbench" aria-label="Maps rank evidence">
-      <div className="maps-metrics">
-        <div>
-          <span>Found in this area</span>
-          <strong>
-            {summary.found}
-            <small> / {summary.successful}</small>
-          </strong>
-          <p>successful points</p>
-        </div>
-        <div>
-          <span>Average where found</span>
-          <strong>{summary.averageWhereFound?.toFixed(1) ?? "Unknown"}</strong>
-          <p>
-            {comparison?.compatible &&
-            comparison.averageImprovementWhereBothFound !== null
-              ? `${comparison.averageImprovementWhereBothFound > 0 ? "+" : ""}${comparison.averageImprovementWhereBothFound.toFixed(1)} positions on ${comparison.bothFound} matched points`
-              : "No measured comparison"}
-          </p>
-        </div>
-        <div>
-          <span>In the top three</span>
-          <strong>
-            {summary.top3}
-            <small> points</small>
-          </strong>
-          <p>
-            {summary.sparse}{" "}
-            {run.provenance === "collected"
-              ? "returned samples"
-              : "sparse responses"}
-          </p>
-        </div>
-      </div>
-      <MapsBusinessComparison
-        run={run}
-        business={business}
-        name={name}
-        competitor={view}
-        competitorName={viewName}
+      <MapsScorecard
+        metrics={metrics}
+        previous={
+          comparison?.compatible && previous
+            ? mapsGridMetrics(previous, view)
+            : null
+        }
+      />
+      <MapsTrend projectId={projectId} campaignId={campaignId} runId={run.id} />
+      <MapsRivals
+        rivals={rivals}
+        view={view}
+        onShow={(rival) => {
+          setView(rival.identity);
+          setViewName(rival.name);
+        }}
       />
       <div className="maps-layout">
         <div className="maps-geography">

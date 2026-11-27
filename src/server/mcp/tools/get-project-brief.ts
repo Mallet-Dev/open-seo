@@ -60,6 +60,7 @@ export const getProjectBriefTool = {
     const [overview, searchConsole] = await Promise.all([
       DashboardService.getOverview({
         projectId: args.projectId,
+        organizationId: context.auth.organizationId,
         domain: context.project.domain,
       }),
       loadSearchConsole(args.projectId),
