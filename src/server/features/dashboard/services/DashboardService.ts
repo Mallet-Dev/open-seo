@@ -1,4 +1,5 @@
 import { AppError } from "@/server/lib/errors";
+import type { BriefRankMover } from "@/shared/project-brief";
 import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import {
   applyBillingMarkupUsd,
@@ -50,6 +51,9 @@ type DashboardRankSummary = {
   declined: number;
   top10: number;
   lastCheckedAt: string | null;
+  // Every keyword and device with a position change or a lost position, for
+  // the brief. Bounded by MAX_CONFIGS_FOR_OVERVIEW times each config's keywords.
+  movers: BriefRankMover[];
 };
 
 export type DashboardAuditSummary = {
@@ -63,6 +67,8 @@ export type DashboardAuditSummary = {
     count: number;
   }[];
   totalIssueTypes: number;
+  // Every critical issue type, most affected pages first, for the brief.
+  criticalIssues: { issueType: string; pages: number }[];
 };
 
 export type DashboardBacklinkSummary = {
@@ -181,9 +187,11 @@ async function getRankSummary(
     declined: 0,
     top10: 0,
     lastCheckedAt: null,
+    movers: [],
   };
 
-  for (const result of results) {
+  for (const [index, result] of results.entries()) {
+    const configId = configs[index].id;
     summary.trackedKeywords += result.rows.length;
     if (
       result.run?.lastCheckedAt &&
@@ -195,6 +203,17 @@ async function getRankSummary(
     for (const row of result.rows) {
       for (const device of ["desktop", "mobile"] as const) {
         const { position, previousPosition } = row[device];
+        // Covers moves, new entries and positions lost from the results.
+        if (position !== previousPosition) {
+          summary.movers.push({
+            configId,
+            keyword: row.keyword,
+            device,
+            position,
+            previousPosition,
+            searchVolume: row.searchVolume,
+          });
+        }
         if (position !== null) summary.observedPositions += 1;
         if (position !== null && position <= 10) summary.top10 += 1;
         if (position === null || previousPosition === null) continue;
@@ -235,6 +254,9 @@ async function getAuditSummary(
     startedAt: audit.startedAt,
     topIssues: sorted.slice(0, 3),
     totalIssueTypes: sorted.length,
+    criticalIssues: sorted
+      .filter((issue) => issue.severity === "critical")
+      .map((issue) => ({ issueType: issue.issueType, pages: issue.count })),
   };
 }
 

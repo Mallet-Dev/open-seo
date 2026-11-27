@@ -95,8 +95,9 @@
 html,
 body {
   @apply m-0 bg-base-200;
-  font-family: "Inter Variable", "Helvetica Neue", Arial, ui-sans-serif,
-    system-ui, sans-serif;
+  font-family:
+    "Inter Variable", "Helvetica Neue", Arial, ui-sans-serif, system-ui,
+    sans-serif;
   font-feature-settings: "cv11", "ss01";
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -414,6 +415,7 @@ html[data-theme="openseo-dark"] .alert-error {
   max-width: 72rem;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 .overview-heading {
@@ -549,7 +551,7 @@ html[data-theme="openseo-dark"] .alert-error {
     padding: 1rem;
   }
   .overview-report-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 45rem) {
@@ -587,6 +589,280 @@ html[data-theme="openseo-dark"] .alert-error {
   .overview-investigations a,
   .workspace-nav-link {
     transition: none;
+  }
+}
+
+/* This week brief: one ranked action list with its evidence base. */
+.brief {
+  --brief-high: var(--color-secondary);
+  --brief-high-text: #a3470a;
+  --brief-medium: var(--color-accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+html[data-theme="openseo-dark"] .brief {
+  --brief-high-text: #f8a56b;
+}
+.brief-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.7rem;
+}
+.brief-heading .overview-section-title {
+  margin-bottom: 0;
+}
+.brief-heading p {
+  font-size: 0.875rem;
+  color: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+}
+.brief-actions {
+  display: grid;
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.75rem;
+  background: var(--color-base-100);
+  overflow: hidden;
+}
+.brief-actions > li + li {
+  border-top: 1px solid var(--color-base-300);
+}
+.brief-action {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  min-height: 4.75rem;
+  padding: 0.85rem 1.1rem 0.85rem 0;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 140ms ease-out;
+}
+a.brief-action:hover {
+  background: var(--color-base-200);
+}
+a.brief-action:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.brief-action-mark {
+  align-self: stretch;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-base-300);
+}
+.brief-action-mark[data-priority="high"] {
+  background: var(--brief-high);
+}
+.brief-action-mark[data-priority="medium"] {
+  background: var(--brief-medium);
+}
+.brief-action-body {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.brief-action-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--color-base-content) 68%, transparent);
+}
+.brief-action-meta [data-priority] {
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.brief-action-meta [data-priority="high"] {
+  color: var(--brief-high-text);
+}
+.brief-action-meta [data-priority="medium"] {
+  color: var(--color-primary);
+}
+.brief-action-body strong {
+  font-size: 0.975rem;
+  font-weight: 620;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.brief-action-evidence {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: color-mix(in oklab, var(--color-base-content) 76%, transparent);
+}
+.brief-action-side {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.brief-action-stake {
+  display: grid;
+  text-align: right;
+  line-height: 1.15;
+}
+.brief-action-stake b {
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.brief-action-stake small {
+  font-size: 0.7rem;
+  color: color-mix(in oklab, var(--color-base-content) 66%, transparent);
+}
+.brief-action-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+a.brief-action:hover .brief-action-cta svg {
+  transform: translateX(2px);
+}
+.brief-action-cta svg {
+  transition: transform 140ms ease-out;
+}
+.brief-empty + .brief-setup {
+  margin-top: 0.75rem;
+}
+.brief-setup .brief-action {
+  min-height: 4.25rem;
+}
+.brief-skeleton {
+  min-height: 4.75rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-base-200),
+    var(--color-base-100),
+    var(--color-base-200)
+  );
+  background-size: 200% 100%;
+  animation: brief-shimmer 1.4s linear infinite;
+}
+@keyframes brief-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.brief-empty {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-base-300);
+  border-radius: 0.75rem;
+  background: var(--color-base-100);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.brief-empty svg {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--color-primary);
+}
+.brief-rail {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border-radius: 0.75rem;
+  background: var(--color-base-200);
+  font-size: 0.85rem;
+}
+.brief-rail h3 {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+.brief-rail h3 + ul {
+  margin-bottom: 0.4rem;
+}
+.brief-coverage,
+.brief-wins {
+  display: grid;
+  gap: 0.55rem;
+}
+.brief-coverage li,
+.brief-wins li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+}
+.brief-coverage strong {
+  display: block;
+  font-weight: 600;
+}
+.brief-coverage small,
+.brief-wins small {
+  display: block;
+  font-size: 0.78rem;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+.brief-coverage-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+.brief-coverage li[data-state="stale"] .brief-coverage-dot {
+  background: var(--brief-high);
+}
+.brief-coverage li[data-state="missing"] .brief-coverage-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in oklab, var(--color-base-content) 45%, transparent);
+}
+.brief-wins svg {
+  margin-top: 0.15rem;
+  color: var(--color-primary);
+}
+.brief-note {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: color-mix(in oklab, var(--color-base-content) 66%, transparent);
+}
+.brief-main > .brief-note {
+  margin-top: 0.5rem;
+}
+.brief[data-layout="single"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 60rem) {
+  .brief {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 45rem) {
+  .brief-action {
+    grid-template-columns: 3px minmax(0, 1fr);
+    gap: 0.4rem 0.85rem;
+    padding-right: 0.9rem;
+  }
+  .brief-action-side {
+    grid-column: 2;
+    justify-content: space-between;
+  }
+  .brief-action-stake {
+    text-align: left;
+    display: flex;
+    gap: 0.35rem;
+    align-items: baseline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief-action,
+  .brief-action-cta svg {
+    transition: none;
+  }
+  .brief-skeleton {
+    animation: none;
   }
 }
 
@@ -692,8 +968,9 @@ h1,
 h2,
 h3,
 .workspace-wordmark {
-  font-family: "Montserrat Variable", "Inter Variable", ui-sans-serif,
-    system-ui, sans-serif;
+  font-family:
+    "Montserrat Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
   letter-spacing: -0.015em;
 }
 
@@ -709,7 +986,10 @@ h3,
   border: 1px solid var(--color-base-300);
   border-bottom-width: 2px;
   border-radius: 0.3rem;
-  font: 600 0.68rem/1.1 "Inter Variable", ui-sans-serif, system-ui;
+  font:
+    600 0.68rem/1.1 "Inter Variable",
+    ui-sans-serif,
+    system-ui;
   color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
   background: var(--color-base-200);
 }

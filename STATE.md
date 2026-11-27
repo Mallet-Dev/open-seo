@@ -23,16 +23,19 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-27: GitHub default branch is now `main`. Taza created it himself at `61df2f3b`, the commit that was already live on `workbench`, so nothing new was published. The coordinator confirmed the default branch. Local `main` tracks `origin/main` and is the working branch. `workbench` is kept (rename to `archive/workbench` if it goes stale, never delete). Why: repo cleanup item 4, Taza 27 Nov: "Repo cleanup: Yes, all of it". The Docker and sourcemap publish workflows only run on the upstream repos, so a push to `main` only starts CI.
 - 2026-11-16: Live provider use, hosted deployment and production-readiness claims need their own approval. None given. The local preview runs with a dummy DataForSEO key. Why: no paid credits without a recorded yes. Source: owner note.
 - 2026-11-25: STATE.md is committed in this repo. Why: Taza's memory-audit pick 4.
+- 2026-11-27: Roadmap of 9 slices, free stored-data slices first (`output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`, decision page https://claude.ai/artifact/7hkdUW1AQ9ShJC8nCu4ZAA). Slice 1 was built before his picks because it is free, local and reversible (autonomy rule); slices 2 onward wait for his answer on order and spend.
+- 2026-11-27: The "This week" brief ranks actions by priority, then estimated clicks at stake. Click estimates use a fixed position click-rate table and are labelled "est."; they size an opportunity, they are not a forecast. A missing or never-checked source shows as missing, never as zero. Urgent ("Act now") needs 100+ estimated clicks per 28 days, a critical audit issue, or a 35%+ click fall. Why: the first sample run marked 6 of 8 rows urgent, which hid the real priorities.
+- 2026-11-27: The overview and Search Performance share one query key (`searchPerformanceReportQuery`), so the Search Console report loads once. This was the cause of the duplicate overview load.
 
 ## Open requests
-- Full SEO platform plan and build (board row `openseo-ultimate`) | status: research running (app inventory, DataForSEO catalogue, competitor map in `output/openseo-roadmap-20261127/`), then a ranked roadmap page for Taza's picks, then build slice by slice | asked 2026-11-27
-- Overview decision layer: top-line clicks, impressions, rank and map numbers with drill-down | status: unconfirmed, the 16 Nov note lists it as the next slice | asked 2026-11-16
+- Full SEO platform plan and build (board row `openseo-ultimate`) | status: roadmap page published, waiting on his three picks; slice 1 built and committed locally, not pushed | asked 2026-11-27
+- Overview decision layer: top-line clicks, impressions, rank and map numbers with drill-down | status: done locally as slice 1, the "This week" brief on the overview plus the `get_project_brief` MCP tool. Proof: `output/openseo-roadmap-20261127/slice1/`. Verified with sample data in a test browser only; real data needs a live rank check, audit and working Search Console | asked 2026-11-16
 - Competitor-informed Maps grid review using Local Falcon evidence | status: not started (unconfirmed) | asked 2026-11-16
-- Factory's reported duplicate overview load | status: not started (unconfirmed) | reported 2026-11-16
+- Factory's reported duplicate overview load | status: fixed locally (shared query key); the overview now makes one Search Console report request | reported 2026-11-16
 - Retire 15 local branches with unpushed commits (the coordinator's loose-ends scan, 20 Nov) | status: done. All 15 were already in `workbench` by content and are renamed `archive/...`; `loose_ends.py --no-prs --repo-roots projects/open-seo` lists no open-seo branches | 2026-11-20
 
 ## Waiting on Taza
-- Push yes: publish `main` 335f04d8, 2f7ca55a, 79ef24bb and the STATE.md commit to `Mallet-Dev/open-seo` `main`. The repo is public, so a push is a publication. Recommended: yes. The local scripts are already excluded.
+- Three picks on the roadmap page (board row `openseo-ultimate`): 1) slice order, 2) a $2 provider pilot at slice 2, 3) publishing local `main` (including slice 1) to the public `Mallet-Dev/open-seo` after each slice. Recommended: yes to all three.
 - Tailscale Serve is disabled on his tailnet. Enable it in the admin console (DNS and HTTPS settings) for a secure preview link. Until then the preview used the Tailscale IP on port 3102.
 
 ## In flight

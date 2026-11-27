@@ -9,7 +9,7 @@ import {
   formatCtr,
   formatPosition,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
-import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
+import { searchPerformanceReportQuery } from "@/client/features/search-performance/searchPerformanceQuery";
 import {
   CardShell,
   EmptyCardBody,
@@ -38,11 +38,7 @@ export function GscCard({
   connected: boolean;
 }) {
   const reportQuery = useQuery({
-    queryKey: ["dashboardGscReport", projectId],
-    queryFn: () =>
-      getSearchPerformanceReport({
-        data: { projectId, dateRange: "last_28_days" },
-      }),
+    ...searchPerformanceReportQuery(projectId),
     enabled: connected,
   });
 

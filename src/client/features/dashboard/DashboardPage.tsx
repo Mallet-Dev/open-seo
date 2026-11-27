@@ -23,6 +23,7 @@ import {
 } from "@/client/features/dashboard/cardParts";
 import { Ga4Card } from "@/client/features/dashboard/Ga4Card";
 import { McpConnectCard } from "@/client/features/dashboard/McpConnectCard";
+import { ProjectBriefSection } from "@/client/features/dashboard/ProjectBrief";
 import { WorkspaceMergeBanner } from "@/client/features/dashboard/WorkspaceMergeBanner";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
@@ -291,6 +292,12 @@ function Overview({ projectId }: { projectId: string }) {
         {activation && !activation.domain && (
           <DomainForm key={projectId} projectId={projectId} />
         )}
+        <ProjectBriefSection
+          projectId={projectId}
+          overview={overview}
+          overviewPending={overviewQuery.isPending}
+          gscConnected={activation?.gsc.connected === true}
+        />
         <Investigations projectId={projectId} />
         <section aria-labelledby="overview-reports">
           <h2 className="overview-section-title" id="overview-reports">

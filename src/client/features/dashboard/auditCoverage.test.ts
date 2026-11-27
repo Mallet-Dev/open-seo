@@ -8,6 +8,7 @@ describe("audit coverage", () => {
     pagesCrawled: 0,
     startedAt: "2026-01-01",
     topIssues: [],
+    criticalIssues: [],
     totalIssueTypes: 0,
   };
   it("does not clear a failed, incomplete or zero-page crawl", () => {

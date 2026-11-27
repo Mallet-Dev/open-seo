@@ -104,7 +104,7 @@ export function SearchConsoleConnectionCard({
         queryKey: ["dashboardActivation", projectId],
       });
       void queryClient.invalidateQueries({
-        queryKey: ["dashboardGscReport", projectId],
+        queryKey: ["searchPerformance", projectId],
       });
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
@@ -128,9 +128,6 @@ export function SearchConsoleConnectionCard({
       });
       void queryClient.invalidateQueries({
         queryKey: ["dashboardActivation", projectId],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["dashboardGscReport", projectId],
       });
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),

@@ -1,5 +1,10 @@
 import { RetainedSearchPerformance } from "./RetainedSearchPerformance";
 import { getRetainedSearchSource } from "@/serverFunctions/searchPerformance";
+// ALL: sentinel for "no filter" in the selects; never sent to the server.
+import {
+  ALL_FILTER as ALL,
+  searchPerformanceReportQuery,
+} from "@/client/features/search-performance/searchPerformanceQuery";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -27,7 +32,6 @@ import {
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   exportSearchPerformanceTable,
-  getSearchPerformanceReport,
   getSearchPerformanceTable,
 } from "@/serverFunctions/searchPerformance";
 import {
@@ -59,9 +63,6 @@ const DEVICE_OPTIONS = GSC_DEVICES.map((value) => ({
   value,
   label: DEVICE_LABELS[value],
 }));
-
-// Sentinel for "no filter" in the selects; never sent to the server.
-const ALL = "ALL";
 
 function isDateRange(value: string): value is SearchPerformanceDateRange {
   return SEARCH_PERFORMANCE_RANGES.some((option) => option === value);
@@ -141,9 +142,7 @@ function LiveSearchPerformancePage({ projectId }: { projectId: string }) {
   const filterInput = buildFilterInput(range, device, country);
 
   const reportQuery = useQuery({
-    queryKey: ["searchPerformance", projectId, range, device, country],
-    queryFn: () =>
-      getSearchPerformanceReport({ data: { projectId, ...filterInput } }),
+    ...searchPerformanceReportQuery(projectId, range, device, country),
     placeholderData: keepPreviousData,
   });
   const report = reportQuery.data;

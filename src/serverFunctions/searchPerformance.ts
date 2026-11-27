@@ -6,21 +6,14 @@ import {
   retainedNotesSchema,
 } from "@/shared/gsc-retained";
 import { createServerFn } from "@tanstack/react-start";
+import { GscService } from "@/server/features/gsc/services/GscService";
+import { resolveDateRange } from "@/server/features/gsc/searchAnalytics";
+import { toDimensionRows } from "@/server/features/gsc/searchPerformanceReport";
 import {
-  GscNotConnectedError,
-  GscService,
-  isExpectedGrantFailure,
-} from "@/server/features/gsc/services/GscService";
-import {
-  resolveDateRange,
-  type GscPerformanceFilter,
-} from "@/server/features/gsc/searchAnalytics";
-import {
-  buildStrikingDistanceRows,
-  previousPeriod,
-  sumSearchTotals,
-  toDimensionRows,
-} from "@/server/features/gsc/searchPerformanceReport";
+  buildGscFilters,
+  getSearchPerformanceOverview,
+  isExpectedConnectionFailure,
+} from "@/server/features/gsc/searchPerformanceOverview";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
   searchPerformanceInputSchema,
@@ -28,39 +21,9 @@ import {
   searchPerformanceTableInputSchema,
 } from "@/types/schemas/search-performance";
 
-// query x page fan-out needs more rows to find the 5..20 band.
-const STRIKING_DISTANCE_FETCH_LIMIT = 1000;
-// dimensions:["date"] returns one row per day; the longest range is ~92 days.
-const DAILY_ROW_LIMIT = 200;
-const COUNTRY_ROW_LIMIT = 25;
 // Export pulls the whole dimension in one shot, capped at GSC's per-call max
 // (GSC_MAX_ROW_LIMIT). Large stores get everything up to this ceiling.
 const EXPORT_ROW_LIMIT = 1000;
-
-/** Build GSC filter groups shared by every call. Device applies everywhere;
- *  country applies everywhere except the country breakdown itself (so the
- *  dropdown keeps every option visible while one country is selected). */
-function buildGscFilters(data: { device?: string; country?: string }): {
-  deviceFilters: GscPerformanceFilter[];
-  filters: GscPerformanceFilter[];
-} {
-  const deviceFilters: GscPerformanceFilter[] = data.device
-    ? [{ dimension: "device", operator: "equals", expression: data.device }]
-    : [];
-  const filters: GscPerformanceFilter[] = data.country
-    ? [
-        ...deviceFilters,
-        { dimension: "country", operator: "equals", expression: data.country },
-      ]
-    : deviceFilters;
-  return { deviceFilters, filters };
-}
-
-/** Not connected, or a dead/denied grant (token failure or 401/403): the page
- *  renders the connect card. Other statuses (429, 5xx) are real faults. */
-function isExpectedConnectionFailure(error: unknown): boolean {
-  return error instanceof GscNotConnectedError || isExpectedGrantFailure(error);
-}
 
 /**
  * The Search Performance overview: current + previous-period totals, the
@@ -72,70 +35,9 @@ function isExpectedConnectionFailure(error: unknown): boolean {
 export const getSearchPerformanceReport = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(searchPerformanceInputSchema)
-  .handler(async ({ data, context }) => {
-    const { startDate, endDate } = resolveDateRange({
-      dateRange: data.dateRange,
-    });
-    const prev = previousPeriod(startDate, endDate);
-    const projectId = context.projectId;
-    const { deviceFilters, filters } = buildGscFilters(data);
-
-    try {
-      const [current, previous, queryPages, countries] = await Promise.all([
-        GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
-          dimensions: ["date"],
-          filters,
-          rowLimit: DAILY_ROW_LIMIT,
-        }),
-        GscService.getPerformance({
-          projectId,
-          startDate: prev.startDate,
-          endDate: prev.endDate,
-          dimensions: ["date"],
-          filters,
-          rowLimit: DAILY_ROW_LIMIT,
-        }),
-        GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
-          dimensions: ["query", "page"],
-          filters,
-          rowLimit: STRIKING_DISTANCE_FETCH_LIMIT,
-        }),
-        GscService.getPerformance({
-          projectId,
-          startDate,
-          endDate,
-          dimensions: ["country"],
-          filters: deviceFilters,
-          rowLimit: COUNTRY_ROW_LIMIT,
-        }),
-      ]);
-
-      return {
-        connected: true as const,
-        range: {
-          startDate,
-          endDate,
-          prevStartDate: prev.startDate,
-          prevEndDate: prev.endDate,
-        },
-        totals: sumSearchTotals(current.rows),
-        prevTotals: sumSearchTotals(previous.rows),
-        strikingDistance: buildStrikingDistanceRows(queryPages.rows),
-        countries: toDimensionRows(countries.rows),
-      };
-    } catch (error) {
-      if (isExpectedConnectionFailure(error)) {
-        return { connected: false as const };
-      }
-      throw error;
-    }
-  });
+  .handler(({ data, context }) =>
+    getSearchPerformanceOverview(context.projectId, data),
+  );
 
 /**
  * One page of the queries or pages table, paginated server-side against GSC via
