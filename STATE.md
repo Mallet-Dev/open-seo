@@ -15,6 +15,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-27, in this chat: "Lets finish the openseo changes we were making before when I was working with codex."
 - 2026-11-27, in this chat: "Okay then let us continue and plan and build this further to be the ultimate tool and a true competitor to the top tools out there and comprehensive and works best with and SEO's mind and truly helps making the best decisions and optimizing and tracking and understanding and insights and everything so we can allow both the human and the agents using it to have a full picture on visibility and seo and all tracking and everything and anything we can build or that is useful or that is possible with the dataforseo api then we should plan and propose and build it and ensure good answers and results. Design and experience need to be very exceptional as well"
 - 2026-11-27, in this chat, answering the three roadmap picks (slice order, a $2 provider pilot at slice 2, publishing local `main` to the public `Mallet-Dev/open-seo` after each slice passes its tests): "Yes, all three"
+- 2026-11-27, in this chat, on turning on a weekly Maps scan with a $5 monthly cap: "Keep manual". Maps scans stay manual; no scheduled provider spend.
 - 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4: each owner keeps its own STATE.md in its repo.
 
 ## Decisions
@@ -54,11 +55,10 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Next
 
-1. Weekly Maps scan schedule with a cost cap (the last part of slice 2): held for Taza's yes, because it spends on a schedule (about US$2.55 a month for 7x7, 20 keywords, weekly), beyond the one-off $2 pilot.
-2. Slice 3: change log, alerts and chart annotations, with a `get_what_changed` MCP tool. Spend $0.
-3. Then slices 4 to 9 in the order in `output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`.
-4. Small follow-ups seen in slice 2: the Maps page breaks over plain HTTP on the Tailscale IP (`crypto.randomUUID` needs a secure origin; logged in `.agents/PAPERCUTS.md`); the business picker lists 100+ names with duplicates; add ATRP and top-3 share to the `get_local_rank_grid` MCP summary.
-5. After any change: CI check (Prettier, knip, both type checks, oxlint, skills sync), vitest (1,352 passed on 27 Nov) and the rendered UI in light, dark, phone and keyboard. Publish after each slice passes (pick 3, 27 Nov).
+1. Slice 3: change log, alerts and chart annotations, with a `get_what_changed` MCP tool. Spend $0.
+2. Then slices 4 to 9 in the order in `output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`.
+3. Small follow-ups seen in slice 2: the Maps page breaks over plain HTTP on the Tailscale IP (`crypto.randomUUID` needs a secure origin; logged in `.agents/PAPERCUTS.md`); the business picker lists 100+ names with duplicates; add ATRP and top-3 share to the `get_local_rank_grid` MCP summary.
+4. After any change: CI check (Prettier, knip, both type checks, oxlint, skills sync), vitest (1,352 passed on 27 Nov) and the rendered UI in light, dark, phone and keyboard. Publish after each slice passes (pick 3, 27 Nov).
 
 ## Sources and conflicts
 
