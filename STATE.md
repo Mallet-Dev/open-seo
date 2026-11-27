@@ -33,9 +33,9 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Open requests
 
-- Full SEO platform plan and build (board row `openseo-ultimate`) | status: picks answered 27 Nov (yes to all three); slice 1 done; slice 2 (Maps grid v2) in progress | asked 2026-11-27
+- Full SEO platform plan and build (board row `openseo-ultimate`) | status: picks answered 27 Nov (yes to all three); slice 1 done and published; slice 2 (Maps grid v2) done and published 27 Nov (commit 869c7c5c), proof `output/openseo-roadmap-20261127/slice2/`; slice 3 next | asked 2026-11-27
 - Overview decision layer: top-line clicks, impressions, rank and map numbers with drill-down | status: done locally as slice 1, the "This week" brief on the overview plus the `get_project_brief` MCP tool. Proof: `output/openseo-roadmap-20261127/slice1/`. Verified with sample data in a test browser only; real data needs a live rank check, audit and working Search Console | asked 2026-11-16
-- Competitor-informed Maps grid review using Local Falcon evidence | status: not started (unconfirmed) | asked 2026-11-16
+- Competitor-informed Maps grid review using Local Falcon evidence | status: done as slice 2. Real pilot on 27 Nov, two 5x5 scans for "tile installer" around the Burlington shop, US$0.03 of the $2 cap: Mallet top-3 share 60%, average rank where found 1.8, found at 15 of 25 points; Vule Tile is closest at 13 top-3 points | asked 2026-11-16
 - Factory's reported duplicate overview load | status: fixed locally (shared query key); the overview now makes one Search Console report request | reported 2026-11-16
 - Retire 15 local branches with unpushed commits (the coordinator's loose-ends scan, 20 Nov) | status: done. All 15 were already in `workbench` by content and are renamed `archive/...`; `loose_ends.py --no-prs --repo-roots projects/open-seo` lists no open-seo branches | 2026-11-20
 
@@ -45,7 +45,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## In flight
 
-- Nothing running. Last check 2026-11-25: the 3102 preview server (pid 69993) has stopped. OpenSEO is not running locally, `open-seo.pid` is stale, and port 3001 belongs to hermes-workspace. Check: `lsof -i :3001` and `launchctl list | grep openseo`.
+- Nothing running. Last check 2026-11-27: the 3102 preview server used for the slice 2 pilot is stopped. OpenSEO is not running locally, `open-seo.pid` is stale, and port 3001 belongs to hermes-workspace. Check: `lsof -i :3001` and `launchctl list | grep openseo`.
 - The `openseo` MCP is connected in Claude sessions. Other chats used it on 22 Nov for a read-only Maps audit of the Mallet profile. Nothing was changed on the profile.
 
 ## Branch
@@ -54,11 +54,11 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Next
 
-1. Get Taza's yes, then push the local `main` commits. Check status, remotes, diff and CI first.
-2. Build the overview decision layer, then the Local Falcon-informed Maps grid review.
-3. Look into the duplicate overview load Factory reported.
-4. After any change: type check, lint, unit tests (1,347 passed on 16 Nov) and the rendered UI in light and dark.
-5. Add a line to `brain/inbox.md` when a slice ships.
+1. Weekly Maps scan schedule with a cost cap (the last part of slice 2): held for Taza's yes, because it spends on a schedule (about US$2.55 a month for 7x7, 20 keywords, weekly), beyond the one-off $2 pilot.
+2. Slice 3: change log, alerts and chart annotations, with a `get_what_changed` MCP tool. Spend $0.
+3. Then slices 4 to 9 in the order in `output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`.
+4. Small follow-ups seen in slice 2: the Maps page breaks over plain HTTP on the Tailscale IP (`crypto.randomUUID` needs a secure origin; logged in `.agents/PAPERCUTS.md`); the business picker lists 100+ names with duplicates; add ATRP and top-3 share to the `get_local_rank_grid` MCP summary.
+5. After any change: CI check (Prettier, knip, both type checks, oxlint, skills sync), vitest (1,352 passed on 27 Nov) and the rendered UI in light, dark, phone and keyboard. Publish after each slice passes (pick 3, 27 Nov).
 
 ## Sources and conflicts
 
