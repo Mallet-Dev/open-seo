@@ -16,7 +16,8 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-27, in this chat: "Okay then let us continue and plan and build this further to be the ultimate tool and a true competitor to the top tools out there and comprehensive and works best with and SEO's mind and truly helps making the best decisions and optimizing and tracking and understanding and insights and everything so we can allow both the human and the agents using it to have a full picture on visibility and seo and all tracking and everything and anything we can build or that is useful or that is possible with the dataforseo api then we should plan and propose and build it and ensure good answers and results. Design and experience need to be very exceptional as well"
 - 2026-11-27, in this chat, answering the three roadmap picks (slice order, a $2 provider pilot at slice 2, publishing local `main` to the public `Mallet-Dev/open-seo` after each slice passes its tests): "Yes, all three"
 - 2026-11-27, in this chat, on turning on a weekly Maps scan with a $5 monthly cap: "Keep manual". Maps scans stay manual; no scheduled provider spend.
-- 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4: each owner keeps its own STATE.md in its repo.
+- 2026-11-28, via coordinator: "lets also get openseo to finish building as well so we can replace our current one on mallet tile and start using it". Coordinator's reading: say what "replaces the current one" means in concrete terms; finish the remaining slices, name exactly what OpenSEO replaces on Mallet Tile and what moves over, write cutover and rollback steps with a monthly cost, put publish and cutover to Taza as picks, and give the Hub CRM owner (`local_8f9c3e0e-4731-48bb-a809-aff455a43d51`) OpenSEO data access when it asks.
+- 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4 was "each owner does its own" STATE.md: each owner keeps its own STATE.md in its repo.
 
 ## Decisions
 
@@ -55,6 +56,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Next
 
+0. Finish plan for the 28 Nov request: remaining slices, what OpenSEO replaces on Mallet Tile (current tools and workflows, what moves over), cutover and rollback steps, cost a month in credits and US$. Put publish and cutover to Taza as picks (board rows `openseo-ultimate`, `openseo-publish`).
 1. Slice 3: change log, alerts and chart annotations, with a `get_what_changed` MCP tool. Spend $0.
 2. Then slices 4 to 9 in the order in `output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`.
 3. Small follow-ups seen in slice 2: the Maps page breaks over plain HTTP on the Tailscale IP (`crypto.randomUUID` needs a secure origin; logged in `.agents/PAPERCUTS.md`); the business picker lists 100+ names with duplicates; add ATRP and top-3 share to the `get_local_rank_grid` MCP summary.
