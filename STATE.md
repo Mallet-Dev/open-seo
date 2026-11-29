@@ -54,7 +54,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## In flight
 
-- Correction 2026-11-28: two vite dev servers from the slice 2 pilot still listen on port 3102 (PIDs 87112 on Tailscale IP 100.89.234.90, 87297 on 127.0.0.1). Stopping them was blocked for this chat on 28 Nov; they need Taza's OK. The earlier note that 3102 was stopped was wrong. OpenSEO is not running locally, `open-seo.pid` is stale, and port 3001 belongs to hermes-workspace. Check: `lsof -i :3001` and `launchctl list | grep openseo`.
+- Correction 2026-11-28: two vite dev servers from the slice 2 pilot still listen on port 3102 (PIDs 87112 on Tailscale IP 100.89.234.90, 87297 on 127.0.0.1). The earlier note that 3102 was stopped was wrong. Stopped 28 Nov on Taza's word ("Yes, stop them"); port 3102 is free. OpenSEO is not running locally, `open-seo.pid` is stale, and port 3001 belongs to hermes-workspace. Check: `lsof -i :3001` and `launchctl list | grep openseo`.
 - The `openseo` MCP is connected in Claude sessions. Other chats used it on 22 Nov for a read-only Maps audit of the Mallet profile. Nothing was changed on the profile.
 
 ## Branch
