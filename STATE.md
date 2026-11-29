@@ -17,6 +17,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-27, in this chat, answering the three roadmap picks (slice order, a $2 provider pilot at slice 2, publishing local `main` to the public `Mallet-Dev/open-seo` after each slice passes its tests): "Yes, all three"
 - 2026-11-27, in this chat, on turning on a weekly Maps scan with a $5 monthly cap: "Keep manual". Maps scans stay manual; no scheduled provider spend.
 - 2026-11-28, via coordinator: "lets also get openseo to finish building as well so we can replace our current one on mallet tile and start using it". Coordinator's reading: say what "replaces the current one" means in concrete terms; finish the remaining slices, name exactly what OpenSEO replaces on Mallet Tile and what moves over, write cutover and rollback steps with a monthly cost, put publish and cutover to Taza as picks, and give the Hub CRM owner (`local_8f9c3e0e-4731-48bb-a809-aff455a43d51`) OpenSEO data access when it asks.
+- 2026-11-28, in chat fd040db6, answering the four cutover picks in order (move now and after each slice; Google app to Production; server login; Local Falcon compare then decide): "yes." / "yes, fill in its details and publish." / "yes, approve the prompt when I ask." / "yes."
 - 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4 was "each owner does its own" STATE.md: each owner keeps its own STATE.md in its repo.
 
 ## Decisions
@@ -38,7 +39,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Open requests
 
-- Finish OpenSEO and replace Mallet's current one (28 Nov) | status: plan done, four picks waiting (board row `openseo-cutover`, page https://claude.ai/artifact/9XPZZBm3vWwV85kP1Ln8NE, plan `AI_Workspace/output/openseo-finish-20261128/FINISH-PLAN.md`). "The current one" is the hosted OpenSEO at https://seo.mallettile.ca (Hostinger VPS, image `open-seo:mallet-search-history-7e96430`, 7 Oct, v0.1.6): 22 commits and migrations 0044 to 0052 behind `main`. On 28 Nov its Search Console (`api_error`) and GA4 (`ga4_reconnect_required`) links were expired (Google app in Testing, 7-day grants). Side tools: Local Falcon weekly campaign, `city_rank_watch.py` (ends 3 Dec), no SEMrush plan found | asked 2026-11-28
+- Finish OpenSEO and replace Mallet's current one (28 Nov) | status: cutover done 28 Nov 19:20 local. Live runs image `open-seo:mallet-0ebf9a54` (main at 0ebf9a54, prebuilt dist, built on the server with the app stopped, about 8 minutes offline); migrations 0044 to 0052 applied; health 200, public root and /mcp 401 without the password, tunnel MCP lists 47 tools incl. `get_project_brief`, brief reads live data; memory 634 MB of 1,800 MB; recovery timer active. Rank schedules do not run in Docker mode, so no scheduled spend. Backup and rollback: `/opt/open-seo/backups/20261128-precutover/` (data.tgz, compose.yaml, env, image.txt = `mallet-node-patched:open-seo-20261022`); release source `/opt/open-seo/releases/0ebf9a54/`. Google sign-in app (project `claude-ga4-mcp-467414`) set to In production 28 Nov with home page and privacy link (no terms page exists; field left blank); unverified, so Google shows an unverified-app screen at sign-in. Left: Taza reconnects Search Console and GA4 in OpenSEO settings (needs the site password), 48-hour watch, Local Falcon two-week comparison. Was: plan done, four picks (board row `openseo-cutover`, page https://claude.ai/artifact/9XPZZBm3vWwV85kP1Ln8NE, plan `AI_Workspace/output/openseo-finish-20261128/FINISH-PLAN.md`). "The current one" is the hosted OpenSEO at https://seo.mallettile.ca (Hostinger VPS, image `open-seo:mallet-search-history-7e96430`, 7 Oct, v0.1.6): 22 commits and migrations 0044 to 0052 behind `main`. On 28 Nov its Search Console (`api_error`) and GA4 (`ga4_reconnect_required`) links were expired (Google app in Testing, 7-day grants). Side tools: Local Falcon weekly campaign, `city_rank_watch.py` (ends 3 Dec), no SEMrush plan found | asked 2026-11-28
 
 - Full SEO platform plan and build (board row `openseo-ultimate`) | status: picks answered 27 Nov (yes to all three); slice 1 done and published; slice 2 (Maps grid v2) done and published 27 Nov (commit 869c7c5c), proof `output/openseo-roadmap-20261127/slice2/`; slice 3 next | asked 2026-11-27
 - Overview decision layer: top-line clicks, impressions, rank and map numbers with drill-down | status: done locally as slice 1, the "This week" brief on the overview plus the `get_project_brief` MCP tool. Proof: `output/openseo-roadmap-20261127/slice1/`. Verified with sample data in a test browser only; real data needs a live rank check, audit and working Search Console | asked 2026-11-16
@@ -48,13 +49,12 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Waiting on Taza
 
-- Four cutover picks on the board (`openseo-cutover`): move the live site now, Google app to Production, server login for this chat (a read-only SSH check was blocked by the session's safety check on 28 Nov; do not work around it), Local Falcon compare then decide.
 
 - Tailscale Serve is disabled on his tailnet. Enable it in the admin console (DNS and HTTPS settings) for a secure preview link. Until then the preview used the Tailscale IP on port 3102.
 
 ## In flight
 
-- Nothing running. Last check 2026-11-27: the 3102 preview server used for the slice 2 pilot is stopped. OpenSEO is not running locally, `open-seo.pid` is stale, and port 3001 belongs to hermes-workspace. Check: `lsof -i :3001` and `launchctl list | grep openseo`.
+- Correction 2026-11-28: two vite dev servers from the slice 2 pilot still listen on port 3102 (PIDs 87112 on Tailscale IP 100.89.234.90, 87297 on 127.0.0.1). Stopping them was blocked for this chat on 28 Nov; they need Taza's OK. The earlier note that 3102 was stopped was wrong. OpenSEO is not running locally, `open-seo.pid` is stale, and port 3001 belongs to hermes-workspace. Check: `lsof -i :3001` and `launchctl list | grep openseo`.
 - The `openseo` MCP is connected in Claude sessions. Other chats used it on 22 Nov for a read-only Maps audit of the Mallet profile. Nothing was changed on the profile.
 
 ## Branch
@@ -64,7 +64,7 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 ## Next
 
 0. DONE 28 Nov: finish plan for the 28 Nov request: remaining slices, what OpenSEO replaces on Mallet Tile (current tools and workflows, what moves over), cutover and rollback steps, cost a month in credits and US$. Put publish and cutover to Taza as picks (board rows `openseo-ultimate`, `openseo-publish`).
-0a. On Taza's cutover answers: run the cutover steps in FINISH-PLAN.md (backup, Mac build, trial on port 3002 with the memory cap, switch, Google reconnect, proof, 48-hour watch).
+0a. DONE 28 Nov except Google reconnect (Taza) and the 48-hour watch (check 30 Nov: health, memory, timer). Was: run the cutover steps in FINISH-PLAN.md (backup, Mac build, trial on port 3002 with the memory cap, switch, Google reconnect, proof, 48-hour watch).
 1. Slice 3 (can start before the answers; it is local): change log, alerts and chart annotations, with a `get_what_changed` MCP tool. Spend $0.
 2. Then slices 4 to 9 in the order in `output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`.
 3. Small follow-ups seen in slice 2: the Maps page breaks over plain HTTP on the Tailscale IP (`crypto.randomUUID` needs a secure origin; logged in `.agents/PAPERCUTS.md`); the business picker lists 100+ names with duplicates; add ATRP and top-3 share to the `get_local_rank_grid` MCP summary.
