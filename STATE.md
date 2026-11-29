@@ -20,6 +20,9 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 - 2026-11-28, in chat fd040db6, answering the four cutover picks in order (move now and after each slice; Google app to Production; server login; Local Falcon compare then decide): "yes." / "yes, fill in its details and publish." / "yes, approve the prompt when I ask." / "yes."
 - 2026-11-25, relayed by the coordinator: "Yes, apply all six" on the memory audit. Pick 4 was "each owner does its own" STATE.md: each owner keeps its own STATE.md in its repo.
 
+- 2026-11-28, via the coordinator: "Done the Openseo signin. Openseo needs alot of polishing too. Maybe we should use fable to do some stuff because we have only a couple hours to reset and alot of our limit left so we can use it a little until then and get higher quality results where it matters for design and architecture and possiblities and everything else." Meaning: audit the whole UI and flows against the premium-output bar, score each area, fix the highest-value items, then slice 3. Fable for verdicts and design, Sonnet helpers for gathering. Check 28 Nov: Search Console reads work again (8 daily rows, 19 to 26 Nov); Analytics still returns `ga4_reconnect_required`, so Analytics needs its own reconnect.
+- 2026-11-28, in this chat, on the two leftover 3102 preview servers: "Yes, stop them".
+
 ## Decisions
 
 - 2026-11-28: Cutover before slices 3 to 9, then redeploy after each slice. Why: the live site is broken on Google data and misses slices 1 and 2. Build on the Mac and copy built output, because the 1,800 MB VPS container ran out of memory building on 5 Oct. Rollback: old image tag plus the pre-cutover database backup (migrations only go forward).
