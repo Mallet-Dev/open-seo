@@ -25,6 +25,15 @@ const whatChangedInput = {
     .describe("How far back to return change notes. Default 28."),
 } as const;
 
+// Brief actions that report a change. The rest (near-page-one queries, audit
+// issues, a rival ahead on Maps) are standing opportunities, not movements.
+const DECLINES: ReadonlySet<string> = new Set([
+  "rank_drop",
+  "clicks_down",
+  "links_lost",
+  "maps_share_down",
+]);
+
 const daysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
@@ -33,7 +42,7 @@ export const getWhatChangedTool = {
   config: {
     title: "Get what changed",
     description:
-      "Use for 'what changed?' or 'why did this move?'. Returns two lists side by side: `movements`, the changes found in stored data (rank drops and gains, Search Console click declines, new critical audit issues, lost referring domains, Maps share changes), and `notes`, the dated change log people and agents keep (site edits, Google updates, other events). A note near a movement is a possible cause, not proof. `coverage` says which sources are fresh, stale or missing; missing means unknown, not unchanged. Read-only; uses no credits.",
+      "Use for 'what changed?' or 'why did this move?'. Returns two lists side by side: `movements`, the changes found in stored data (rank drops and gains, Search Console click declines, lost referring domains, Maps share changes), and `notes`, the dated change log people and agents keep (site edits, Google updates, other events). A note near a movement is a possible cause, not proof. `coverage` says which sources are fresh, stale or missing; missing means unknown, not unchanged. For standing opportunities and audit issues use `get_project_brief`. Read-only; uses no credits.",
     inputSchema: whatChangedInput,
     outputSchema: z
       .object({
@@ -60,14 +69,16 @@ export const getWhatChangedTool = {
         ChangeNoteRepository.list(args.projectId, daysAgo(args.days)),
       ]);
       const movements = [
-        ...brief.actions.map((a) => ({
-          direction: "down" as const,
-          kind: a.kind,
-          title: a.title,
-          evidence: a.evidence,
-          source: a.source,
-          asOf: a.asOf,
-        })),
+        ...brief.actions
+          .filter((a) => DECLINES.has(a.kind))
+          .map((a) => ({
+            direction: "down" as const,
+            kind: a.kind,
+            title: a.title,
+            evidence: a.evidence,
+            source: a.source,
+            asOf: a.asOf,
+          })),
         ...brief.wins.map((w) => ({
           direction: "up" as const,
           kind: "win",

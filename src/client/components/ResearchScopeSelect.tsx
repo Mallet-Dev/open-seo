@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import {
   RESEARCH_SCOPES,
   RESEARCH_SCOPE_DESCRIPTIONS,
@@ -93,7 +93,7 @@ export function ResearchScopeSelect({
     <div ref={containerRef} className={`relative ${className}`}>
       <button
         type="button"
-        className="select select-bordered flex w-full items-center justify-between gap-2 text-left font-normal"
+        className="select select-bordered flex w-full items-center justify-between gap-2 bg-none pr-3 text-left font-normal"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -103,6 +103,7 @@ export function ResearchScopeSelect({
         onKeyDown={handleKeyDown}
       >
         <span className="truncate">{RESEARCH_SCOPE_LABELS[value]}</span>
+        <ChevronDown className="size-4 shrink-0 text-base-content/60" />
       </button>
 
       {open ? (
