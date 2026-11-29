@@ -31,7 +31,12 @@ export function formatLocationLabel(
   locationName: string,
   maxSegments?: number,
 ): string {
-  const parts = locationName.split(",").map((part) => part.trim());
+  // DataForSEO repeats the city for city-level locations
+  // ("Mississauga,Mississauga,Ontario,Canada"); show each name once.
+  const parts = locationName
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part, index, all) => part !== all[index - 1]);
   return (maxSegments ? parts.slice(0, maxSegments) : parts).join(", ");
 }
 

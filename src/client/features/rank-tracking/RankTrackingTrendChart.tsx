@@ -4,11 +4,19 @@ import {
   Line,
   LineChart,
   ReferenceArea,
+  ReferenceLine,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
+
+export interface ChartMarker {
+  id: string;
+  /** Epoch ms of the day the change happened. */
+  at: number;
+  label: string;
+}
 
 export interface TrendSeries {
   /** key into each data row holding the position value (1 = best, serpDepth = bottom band) */
@@ -48,6 +56,7 @@ export function RankTrendChart({
   height = 224,
   renderTooltip,
   showBottomBand = false,
+  markers = [],
 }: {
   data: Array<Record<string, unknown>>;
   series: TrendSeries[];
@@ -57,8 +66,13 @@ export function RankTrendChart({
   /** Show the muted "not in top {serpDepth}" band — only meaningful for a
    * single keyword's position line, not for an averaged value. */
   showBottomBand?: boolean;
+  /** Dated change notes, drawn as dashed vertical lines and listed below. */
+  markers?: ChartMarker[];
 }) {
   const { containerRef, width: chartWidth } = useChartWidth();
+  const first = Number(data[0]?.checkedAt);
+  const last = Number(data.at(-1)?.checkedAt);
+  const visibleMarkers = markers.filter((m) => m.at >= first && m.at <= last);
 
   return (
     <div className="space-y-1">
@@ -130,6 +144,15 @@ export function RankTrendChart({
               }}
               cursor={{ stroke: "rgba(150,150,150,0.3)" }}
             />
+            {visibleMarkers.map((m) => (
+              <ReferenceLine
+                key={m.id}
+                x={m.at}
+                stroke="#f47920"
+                strokeDasharray="4 3"
+                strokeOpacity={0.9}
+              />
+            ))}
             {series.map((s) => (
               <Line
                 key={s.dataKey}
@@ -148,6 +171,18 @@ export function RankTrendChart({
           </LineChart>
         ) : null}
       </div>
+      {visibleMarkers.length > 0 ? (
+        <ul className="space-y-0.5 pt-1 text-xs text-base-content/70">
+          {visibleMarkers.map((m) => (
+            <li key={m.id} className="flex gap-2">
+              <span className="shrink-0 font-medium text-[#f47920]">
+                {formatDateTick(m.at)}
+              </span>
+              <span>{m.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

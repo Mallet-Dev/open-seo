@@ -16,6 +16,7 @@ import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import {
   disconnectGa4,
   getGa4Connection,
+  getGa4DashboardReport,
   listGa4Properties,
   setGa4Property,
 } from "@/serverFunctions/ga4";
@@ -45,6 +46,15 @@ export function GoogleAnalyticsConnectionCard({
   });
   const connection = connectionQuery.data;
   const connected = Boolean(connection?.connected);
+  // A stored connection can outlive its Google grant. The dashboard report is
+  // the cheapest real read, so a refused one means "reconnect", not "connected".
+  const liveCheckQuery = useQuery({
+    queryKey: ["dashboardGa4Report", projectId],
+    queryFn: () => getGa4DashboardReport({ data: { projectId } }),
+    enabled: connected,
+    retry: false,
+  });
+  const needsReconnect = connected && liveCheckQuery.data?.connected === false;
   const selfHostedNeedsSetup =
     !hosted && connectionQuery.isSuccess && !connection?.googleOAuthConfigured;
   const showPicker = picking || (connection?.currentUserHasGrant && !connected);
@@ -117,9 +127,11 @@ export function GoogleAnalyticsConnectionCard({
             ? undefined
             : selfHostedNeedsSetup
               ? "setup_required"
-              : connected
-                ? "connected"
-                : "disconnected"
+              : needsReconnect
+                ? "reconnect_required"
+                : connected
+                  ? "connected"
+                  : "disconnected"
         }
       >
         {connectionQuery.isLoading ? (
@@ -136,6 +148,24 @@ export function GoogleAnalyticsConnectionCard({
             {onDismiss ? (
               <DismissButton onClick={onDismiss} disabled={dismissing} />
             ) : null}
+          </div>
+        ) : needsReconnect && !picking ? (
+          <div className="space-y-4">
+            <p className="text-sm text-base-content/70">
+              Google stopped accepting this connection
+              {connection?.propertyDisplayName
+                ? ` to ${connection.propertyDisplayName}`
+                : ""}
+              , so no Analytics data is coming in. Sign in again to restore it.
+            </p>
+            <button
+              type="button"
+              onClick={handleConnect}
+              className="inline-flex items-center gap-2.5 rounded-lg border border-base-300 bg-base-100 px-4 py-2.5 text-sm font-semibold text-base-content shadow-sm transition hover:bg-base-200 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <GoogleGlyph className="size-[18px]" />
+              Reconnect with Google
+            </button>
           </div>
         ) : connected && !picking ? (
           <ConnectedState

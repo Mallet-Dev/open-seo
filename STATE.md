@@ -52,7 +52,6 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 
 ## Waiting on Taza
 
-
 - Tailscale Serve is disabled on his tailnet. Enable it in the admin console (DNS and HTTPS settings) for a secure preview link. Until then the preview used the Tailscale IP on port 3102.
 
 ## In flight
@@ -67,8 +66,9 @@ Mallet Tile's fork of the OpenSEO research app, used for Mallet SEO work (rankin
 ## Next
 
 0. DONE 28 Nov: finish plan for the 28 Nov request: remaining slices, what OpenSEO replaces on Mallet Tile (current tools and workflows, what moves over), cutover and rollback steps, cost a month in credits and US$. Put publish and cutover to Taza as picks (board rows `openseo-ultimate`, `openseo-publish`).
-0a. DONE 28 Nov except Google reconnect (Taza) and the 48-hour watch (check 30 Nov: health, memory, timer). Was: run the cutover steps in FINISH-PLAN.md (backup, Mac build, trial on port 3002 with the memory cap, switch, Google reconnect, proof, 48-hour watch).
-1. Slice 3 (can start before the answers; it is local): change log, alerts and chart annotations, with a `get_what_changed` MCP tool. Spend $0.
+   0a. DONE 28 Nov except Google reconnect (Taza) and the 48-hour watch (check 30 Nov: health, memory, timer). Was: run the cutover steps in FINISH-PLAN.md (backup, Mac build, trial on port 3002 with the memory cap, switch, Google reconnect, proof, 48-hour watch).
+1. DONE 28 Nov locally: slice 3. Change log card on the overview (table `project_change_notes`, migrations d1 0053 and pg 0031), orange note lines on the keyword trend chart, MCP tools `get_what_changed` (movements from the brief plus notes) and `add_change_note`. Checked: tsc, knip, oxlint, Prettier, vitest 1,358 passed; note added and listed in a test browser on desktop and phone; `get_what_changed` called on local MCP. Not checked: note lines on a chart with real rank history (local data has no finished rank check). Not built: email or push alerts; the Search Console chart has no note lines yet.
+   1a. DONE 28 Nov locally: polish pass (Taza, 28 Nov). One page frame and title size on all pages; styled selects, checkboxes and disclosure arrows on Maps, Reviews and Performance; Analytics card shows "Reconnect needed" when the grant is dead; phone fixes (Brand Lookup overflow, squashed search boxes, double arrow on scope picker); wording ("1 click", "Performance", dates in en-CA, "Mississauga" once). Evidence: `AI_Workspace/output/openseo-polish-20261128/` (before, after, after2). Still open from the audit: project domain prefill on Site Audit, Backlinks and Domain Overview; nav says "GSC Insights" while the page says "Search Performance"; Chat tab shows env-var setup text; small 11 to 12 px type; almost no motion; "Daily" schedule label although schedules do not run in Docker.
 2. Then slices 4 to 9 in the order in `output/openseo-roadmap-20261127/04-gap-map-and-roadmap.md`.
 3. Small follow-ups seen in slice 2: the Maps page breaks over plain HTTP on the Tailscale IP (`crypto.randomUUID` needs a secure origin; logged in `.agents/PAPERCUTS.md`); the business picker lists 100+ names with duplicates; add ATRP and top-3 share to the `get_local_rank_grid` MCP summary.
 4. After any change: CI check (Prettier, knip, both type checks, oxlint, skills sync), vitest (1,352 passed on 27 Nov) and the rendered UI in light, dark, phone and keyboard. Publish after each slice passes (pick 3, 27 Nov).

@@ -111,3 +111,28 @@ export const projectResearchLog = pgTable(
     ),
   ],
 );
+
+// Dated notes about things that changed (a page edit, a Google update, a new
+// ad), written by a person or an agent. Charts mark these dates and
+// get_what_changed returns them, so a movement can be read against its cause.
+export const projectChangeNotes = pgTable(
+  "project_change_notes",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    // The day the change happened (YYYY-MM-DD), supplied by the author.
+    occurredOn: text("occurred_on").notNull(),
+    kind: text("kind", { enum: ["site", "google", "other"] }).notNull(),
+    note: text("note").notNull(),
+    createdBy: text("created_by", { enum: ["user", "sam", "mcp"] }).notNull(),
+    createdAt: text("created_at").notNull().default(isoNow),
+  },
+  (table) => [
+    index("project_change_notes_project_date_idx").on(
+      table.projectId,
+      table.occurredOn,
+    ),
+  ],
+);

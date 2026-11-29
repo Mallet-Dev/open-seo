@@ -9,6 +9,7 @@ import {
   Search,
   Settings2,
 } from "lucide-react";
+import { ChangeLogCard } from "@/client/features/change-log/ChangeLogCard";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   AuditHealthCard,
@@ -298,6 +299,7 @@ function Overview({ projectId }: { projectId: string }) {
           overviewPending={overviewQuery.isPending}
           gscConnected={activation?.gsc.connected === true}
         />
+        <ChangeLogCard projectId={projectId} />
         <Investigations projectId={projectId} />
         <section aria-labelledby="overview-reports">
           <h2 className="overview-section-title" id="overview-reports">

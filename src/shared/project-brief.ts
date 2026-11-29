@@ -273,7 +273,7 @@ function strikingActions(input: BriefInput): BriefAction[] {
       kind: "striking_distance",
       priority: gain >= HIGH_CLICKS ? "high" : "medium",
       title: `Lift "${row.query}" from #${row.position.toFixed(1)} toward the top 3`,
-      evidence: `${row.impressions.toLocaleString("en-CA")} impressions and ${row.clicks.toLocaleString("en-CA")} clicks in 28 days. Improve the ranking page and its internal links.`,
+      evidence: `${row.impressions.toLocaleString("en-CA")} impressions and ${row.clicks.toLocaleString("en-CA")} ${row.clicks === 1 ? "click" : "clicks"} in 28 days. Improve the ranking page and its internal links.`,
       clicksAtStake: gain,
       source: "searchConsole",
       asOf: gsc.endDate,

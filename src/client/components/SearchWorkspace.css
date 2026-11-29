@@ -28,12 +28,11 @@
   --workspace-link: #1f6882;
   --workspace-notice: #faf2e2;
   --workspace-notice-ink: #6d542f;
-  background: var(--workspace-background);
   color: var(--maps-ink);
-  max-width: 1440px;
-  margin: auto;
-  padding: 32px;
-  font-family: "Helvetica Neue", Arial, ui-sans-serif, system-ui, sans-serif;
+  width: 100%;
+  max-width: calc(80rem + 3rem);
+  margin: 0 auto;
+  padding: 1.5rem;
 }
 .search-workspace * {
   box-sizing: border-box;
@@ -47,6 +46,40 @@
 .search-workspace select {
   cursor: pointer;
 }
+.search-workspace select {
+  appearance: none;
+  padding-right: 2.25rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237f97a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.7rem center !important;
+  text-overflow: ellipsis;
+}
+.search-workspace input[type="checkbox"] {
+  accent-color: var(--workspace-link);
+}
+.search-workspace details:not(.retained-disclosure) > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.search-workspace
+  details:not(.retained-disclosure)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+.search-workspace details:not(.retained-disclosure) > summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 140ms ease-out;
+}
+.search-workspace details[open]:not(.retained-disclosure) > summary::before {
+  transform: rotate(45deg);
+}
 .search-workspace :focus-visible {
   outline: 3px solid var(--workspace-link);
   outline-offset: 4px;
@@ -59,11 +92,10 @@
   margin-bottom: 28px;
 }
 .search-workspace h1 {
-  font-size: 30px;
+  font-size: 1.5rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  margin: 8px 0;
+  line-height: 2rem;
+  margin: 0;
 }
 .maps-eyebrow {
   font-size: 13px;
@@ -547,7 +579,7 @@
     grid-template-columns: minmax(0, 1fr) 285px;
   }
   .search-workspace {
-    padding: 24px 18px;
+    padding: 1rem;
   }
   .maps-method {
     flex-direction: column;
@@ -563,7 +595,7 @@
     grid-template-columns: 1fr;
   }
   .search-workspace {
-    padding: 22px 14px;
+    padding: 1rem;
   }
   .search-workspace-header {
     flex-direction: column;
@@ -620,9 +652,6 @@
   }
   .maps-form {
     align-items: stretch;
-  }
-  .search-workspace h1 {
-    font-size: 27px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

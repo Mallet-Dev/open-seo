@@ -55,7 +55,12 @@ export function RankTrackingDetailHeader({
           {run?.lastCheckedAt && (
             <>
               {" "}
-              &middot; Last: {new Date(run.lastCheckedAt).toLocaleDateString()}
+              &middot; Last:{" "}
+              {new Date(run.lastCheckedAt).toLocaleDateString("en-CA", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
             </>
           )}
           {costEstimate && costEstimate.keywordCount > 0 && (

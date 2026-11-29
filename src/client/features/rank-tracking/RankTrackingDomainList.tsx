@@ -224,7 +224,14 @@ function DomainRow({
             <>
               {" "}
               &middot; Last:{" "}
-              {new Date(summary.lastRunCompletedAt).toLocaleDateString()}
+              {new Date(summary.lastRunCompletedAt).toLocaleDateString(
+                "en-CA",
+                {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                },
+              )}
             </>
           )}
         </p>

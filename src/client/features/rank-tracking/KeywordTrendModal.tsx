@@ -7,6 +7,7 @@ import { buildCsv, downloadCsv } from "@/client/lib/csv";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { getRankKeywordHistory } from "@/serverFunctions/rank-tracking";
 import type { RankKeywordHistoryPoint } from "@/serverFunctions/rank-tracking";
+import { useChangeNoteMarkers } from "@/client/features/change-log/useChangeNotes";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import { formatLocationLabel } from "@/shared/keyword-locations";
 import { csvChange, DeviceRankCell } from "./RankTrackingTableParts";
@@ -49,6 +50,7 @@ export function KeywordTrendModal({
   onClose: () => void;
 }) {
   const [sinceDays, setSinceDays] = useState(730);
+  const markers = useChangeNoteMarkers(projectId);
 
   const { data: history, isLoading } = useQuery({
     queryKey: [
@@ -171,6 +173,7 @@ export function KeywordTrendModal({
             series={series}
             serpDepth={serpDepth}
             showBottomBand
+            markers={markers}
             renderTooltip={(label, entries) => (
               <ChartTooltip
                 label={label}
@@ -216,7 +219,11 @@ export function KeywordTrendModal({
                   return (
                     <tr key={`${r.device}-${r.checkedAt}-${idx}`}>
                       <td className="whitespace-nowrap text-xs">
-                        {new Date(r.checkedAt).toLocaleDateString()}
+                        {new Date(r.checkedAt).toLocaleDateString("en-CA", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
                       </td>
                       {devices.length > 1 && (
                         <td className="text-xs">

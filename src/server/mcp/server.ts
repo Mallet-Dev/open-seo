@@ -56,6 +56,10 @@ import {
   getLocalRankGridTool,
   listBusinessCategoriesTool,
 } from "@/server/mcp/tools/local-seo-tools";
+import {
+  addChangeNoteTool,
+  getWhatChangedTool,
+} from "@/server/mcp/tools/change-log";
 import { getProjectBriefTool } from "@/server/mcp/tools/get-project-brief";
 import { researchKeywordsTool } from "@/server/mcp/tools/research-keywords";
 import { saveKeywordsTool } from "@/server/mcp/tools/save-keywords";
@@ -184,6 +188,8 @@ export function createOpenSeoMcpServer(authProps: McpProps) {
   register(getLocalRankGridTool);
   register(getKeywordMetricsTool);
   register(getProjectBriefTool);
+  register(getWhatChangedTool);
+  register(addChangeNoteTool);
   register(getSearchConsolePerformanceTool);
   register(inspectUrlsTool);
   register(getGoogleAnalyticsOrganicLandingPagesTool);

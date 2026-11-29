@@ -50,7 +50,7 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
   }
 
   return (
-    <section className="rounded-2xl border border-base-300 bg-base-100 p-5 md:p-6">
+    <section className="min-w-0 rounded-2xl border border-base-300 bg-base-100 p-5 md:p-6">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <History className="size-4 text-base-content/45" />
@@ -61,11 +61,11 @@ export function SearchHistorySection<TItem extends { timestamp: number }>({
         </div>
       </div>
 
-      <div className="grid gap-2">
+      <div className="flex min-w-0 flex-col gap-2">
         {history.map((item) => (
           <div
             key={item.timestamp}
-            className="group flex items-center gap-2 rounded-lg border border-base-300 bg-base-100 p-2"
+            className="group flex min-w-0 items-center gap-2 rounded-lg border border-base-300 bg-base-100 p-2"
           >
             {renderItemLink(
               item,

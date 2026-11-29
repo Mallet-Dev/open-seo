@@ -35,6 +35,26 @@ async function loadSearchConsole(projectId: string) {
   }
 }
 
+/** The brief as the overview shows it. Shared with `get_what_changed`. */
+export async function loadProjectBrief(
+  projectId: string,
+  organizationId: string,
+  domain: string | null,
+) {
+  const [overview, searchConsole] = await Promise.all([
+    DashboardService.getOverview({ projectId, organizationId, domain }),
+    loadSearchConsole(projectId),
+  ]);
+  return buildProjectBrief(
+    toBriefInput(
+      overview,
+      searchConsole.report,
+      new Date(),
+      searchConsole.missing,
+    ),
+  );
+}
+
 export const getProjectBriefTool = {
   name: "get_project_brief",
   config: {
@@ -57,21 +77,10 @@ export const getProjectBriefTool = {
     },
   },
   handler: withMcpProjectAuth(async (args: Args, context) => {
-    const [overview, searchConsole] = await Promise.all([
-      DashboardService.getOverview({
-        projectId: args.projectId,
-        organizationId: context.auth.organizationId,
-        domain: context.project.domain,
-      }),
-      loadSearchConsole(args.projectId),
-    ]);
-    const brief = buildProjectBrief(
-      toBriefInput(
-        overview,
-        searchConsole.report,
-        new Date(),
-        searchConsole.missing,
-      ),
+    const brief = await loadProjectBrief(
+      args.projectId,
+      context.auth.organizationId,
+      context.project.domain,
     );
     const text = [
       brief.actions.length === 0

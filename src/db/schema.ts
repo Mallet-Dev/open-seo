@@ -96,6 +96,7 @@ export const {
   projectCompetitors,
   projectKeyPages,
   projectResearchLog,
+  projectChangeNotes,
   audits,
   auditPages,
   auditIssues,

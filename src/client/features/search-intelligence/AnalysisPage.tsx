@@ -64,14 +64,14 @@ export function AnalysisPage({
     <main className="search-workspace">
       <header className="search-workspace-header">
         <div>
-          <h1>Performance evidence</h1>
+          <h1>Performance</h1>
         </div>
         <Link
           className="maps-action maps-action-secondary"
           to="/p/$projectId/settings/integrations"
           params={{ projectId }}
         >
-          Sources
+          Data sources
         </Link>
       </header>
       <form

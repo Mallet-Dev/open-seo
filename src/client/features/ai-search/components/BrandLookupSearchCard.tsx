@@ -66,7 +66,7 @@ export function BrandLookupSearchCard({
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <label
-              className={`input input-bordered flex flex-1 items-center gap-2 ${
+              className={`input input-bordered flex w-full shrink-0 items-center gap-2 lg:w-auto lg:flex-1 ${
                 queryError ? "input-error" : ""
               }`}
             >

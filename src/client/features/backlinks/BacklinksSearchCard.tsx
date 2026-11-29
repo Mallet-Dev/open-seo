@@ -93,7 +93,7 @@ export function BacklinksSearchCard({
 
                   return (
                     <label
-                      className={`input input-bordered flex flex-1 items-center gap-2 ${targetError ? "input-error" : ""}`}
+                      className={`input input-bordered flex w-full shrink-0 items-center gap-2 lg:w-auto lg:flex-1 ${targetError ? "input-error" : ""}`}
                     >
                       <Search className="size-4 text-base-content/60" />
                       <input
